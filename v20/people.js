@@ -125,3 +125,14 @@ function grip(h) {
 export function givePhone(h) { const u = h.userData, s = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.148, 0.009), [0, 1, 2, 3, 4, 5].map((i) => (i === 5 ? new THREE.MeshBasicMaterial({ color: 0x9fb4c4 }) : new SM({ color: 0x0a0a0c, roughness: 0.3 })))); s.position.copy(u.twist.tR).multiplyScalar(0.1); s.position.z += 0.03; s.rotation.set(-0.5, 0, -0.7); u.bones.handR.add(s); u.phone = true; u.phoneMesh = s; }
 /* 移動した距離に合わせて脚を出す（足が滑らない） */
 export const stride = (h, dist, m = 'walk') => { h.userData.mode = m; h.userData.speed = 0; h.userData.phase += (dist / (m === 'run' ? 2.5 : m === 'stalk' ? 0.8 : 1.36)) * Math.PI * 2; };
+
+/* すれ違う乗り物の中の人。座った姿を一枚の動かない形に焼いて、少ない手間で描く。cut より下は窓の下で見えないので省く */
+export function seated(list, cut, tint) {
+  const G = new Map(), v = new THREE.Vector3(), out = new THREE.Group();
+  for (const [who, x, y, z, ry, hx, hy] of list) { const h = human(who, { mode: 'sit' }); h.position.set(x, y, z); h.rotation.y = ry; h.userData.head.rotation.set(hx, hy, 0); h.updateMatrixWorld(true);
+    h.traverse((o) => { if (!o.isMesh) return; const s = o.geometry, n = s.attributes.position.count, P = new Float32Array(n * 3), U = new Float32Array(n * 2), m = o.material; for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); v.toArray(P, i * 3); if (s.attributes.uv) { U[i * 2] = s.attributes.uv.getX(i); U[i * 2 + 1] = s.attributes.uv.getY(i); } }
+      const ix = [], src = s.index; for (let i = 0, c = src ? src.count : n; i < c; i += 3) { const t = [0, 1, 2].map((k) => (src ? src.getX(i + k) : i + k)); if (t.some((k) => P[k * 3 + 1] > cut)) ix.push(...t); } if (!ix.length) return;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals(); const N = g.attributes.normal, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const f = 0.3 + 0.75 * Math.max(0, N.getY(i)) + 0.3 * Math.max(0, -N.getX(i)) + 0.12 * Math.abs(N.getZ(i)); C[i * 3] = m.color.r * f; C[i * 3 + 1] = m.color.g * f; C[i * 3 + 2] = m.color.b * f; } g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      const k = [m.map ? m.map.uuid : '-', m.alphaTest, m.side].join(); if (!G.has(k)) G.set(k, { m, l: [] }); G.get(k).l.push(g); }); }
+  for (const { m, l } of G.values()) { const q = new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest, side: m.side, vertexColors: true }); q.color.setRGB(...tint); out.add(new THREE.Mesh(mergeGeometries(l), q)); } return out;
+}

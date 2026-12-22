@@ -2,7 +2,7 @@ import { gather, compact, shade } from './batch.js';
 import * as W from './world.js';
 import * as A from './audio.js';
 import * as R from './render.js';
-import { human, animate, stride, givePhone } from './people.js';
+import { human, seated, animate, stride, givePhone } from './people.js';
 import * as H from './rooms.js';
 const { THREE, V, rnd, world, doors, screens, seats, glyphs, scene } = W, { cam, fx, phone } = R;
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -78,8 +78,8 @@ const stand = () => { if (!G.seat || G.lockMove) return; const s = G.seat; G.sea
 /* エレナの忘れ物 */
 const KEEP = [
   { from: 3, name: '学生証', at: [0.5, 1, 1], text: '学生証\n\nエレナ・マルシェク　看護学科 3年\n\n下の赤い字は、住んでいる場所らしい。\nバス停と同じ名前だ。', say: 'あの貼り紙の子だ。' },
-  { from: 4, name: '編みかけのマフラー', at: [-0.5, 5, -1], text: '編みかけのマフラー\n\n札に「お母さんへ　11月10日」と書いてある。\n\n貼り紙の日付は、11月9日だった。', say: 'お母さんの誕生日の、前の日だったんだ。' },
-  { from: 5, name: '割れた携帯', at: [0.5, 3, 1], text: '割れた携帯\n\n着信　母　47件\n\n最後の伝言\n「起きて待ってるから。着いたら教えて。」\n\n画面の時計は、2時44分で止まっている。', say: '……ずっと、待ってたんだ。うちの母さんも、起きてるかな。' },
+  { from: 4, name: '編みかけのマフラー', at: [-0.5, 5, -1], text: '編みかけのマフラー\n\n札に「お母さんへ　11月10日」と書いてある。\n\n貼り紙の日付は、11月9日だった。', say: 'お母さんの誕生日の前の日だったんだ。' },
+  { from: 5, name: '割れた携帯', at: [0.5, 3, 1], text: '割れた携帯\n\n着信　母　47件\n\n最後の伝言\n「起きて待ってるから。着いたら教えて。」\n\n画面の時計は、2時44分で止まっている。', say: 'ずっと待ってたんだ。うちの母さんも起きてるかな。' },
 ];
 const keepMesh = [];
 const knows = () => save.keep.includes(0) || save.notes.includes(4);
@@ -121,7 +121,7 @@ function showTalk(i) {
 }
 async function message(i) {
   const pos = V(0, 0, 0); let open = false; const a = tact({ pos, r: 0.6, max: 3, label: 'スマホを見る', on: () => !open, fn: () => (open = true) }); let next = 0;
-  if (i) goal('スマホが震えている', '圏外なのに、母からメッセージが届いた', 'msg'); else goal('母のメッセージを読み返す', '', 'msg');
+  if (i) goal('スマホが震えている', '圏外なのに母からメッセージが届いた', 'msg'); else goal('母のメッセージを読み返す', '', 'msg');
   await until(() => { pos.copy(eye).addScaledVector(dir, 0.6); if (i && G.t > next) { next = G.t + 5; A.vibe(); } return open; });
   acts.delete(a); temp.delete(a); goal(''); showTalk(i); await until(() => G.state === 'play'); await sleep(0.4);
 }
@@ -143,6 +143,8 @@ const cast = {
 };
 for (const k in cast) { const p = cast[k]; p.rotation.y = Math.PI; p.userData.nod = rnd(6); W.bus.add(p); }
 cast.driver.position.set(-0.72, 0.08, -4.62); cast.driver.userData.drive = true; cast.driver.userData.grip = W.wheel;
+{ const zs = (k) => -4.7 + k * 1.12; W.tram.add(seated([['old', 0.72, 0.81, zs(1), 0, 0.25, 0], ['wom0', 0.72, 0.81, zs(3), 0, 0.05, 0], ['man0', 0.7, 0.81, zs(4), 0.75, 0.12, 0.6], ['student', 0.72, 0.81, zs(6), 0, 0.45, 0], ['woman', 0.72, 0.81, zs(8), 0, 0.1, 0.2], ['man1', -0.72, 0.81, zs(2), 0, 0.1, 0], ['wom0', -0.72, 0.81, zs(5), 0, 0.2, 0], ['man0', -0.72, 0.81, zs(7), 0, 0, 0], ['driver', 0, 0.86, 5.95, 0, 0.05, 0]], 1.05, [1.0, 0.82, 0.58])); // すれ違う電車の客。一人だけ、こちらを向いている
+  for (const [g, who] of [[W.traffic[0], 'man1'], [W.traffic[1], 'old']]) { const q = seated([[who, -0.33, -0.17, 0.1, Math.PI, 0.05, 0]], 0.62, [0.34, 0.32, 0.32]); q.rotation.y = Math.PI; g.add(q); } }
 const mina = human('mina'); scene.add(mina); mina.visible = false;
 const ghost = human('mina', { opacity: 0.8 }); scene.add(ghost); ghost.visible = false;
 const minaReal = human('real'); minaReal.visible = false; scene.add(minaReal);
@@ -198,10 +200,10 @@ async function intro() {
   bars(true); G.skip = false; G.inIntro = true; G.noWalk = true; world.oldTown = true; world.noTraffic = true; outside(true); W.redressAll('city'); crowdSeats(); led('BRONA'); const stop = W.addProp(W.busStop({ name: 'TELK' }), -78); world.speed = 0; world.target = 0; fx.fade.value = 1; G.fadeTo = 0;
   W.clearView(-90, -70); const lt = W.lights.street; lt.intensity = 0; const at = (x, y, z) => V(x, y, stop.position.z + z);
   $('place').classList.add('on'); setTimeout(() => $('place').classList.remove('on'), 7500); sub('夕飯を食べに出ただけなのに、ホテルへの帰り道がわからなくなった。', 4.4); await shot(4.6, (u, t) => { camAt(at(4.6 - u * 0.3, 0.5 + u * 0.15, -3.2).add(hand()), at(1.6, 1.5, 6)); });
-  if (!G.skip) { sub('携帯は圏外。タクシーも、人も通らない。', 4); await shot(4.4, (u) => camAt(at(3.6, 1.25, -5.2 + u * 0.4).add(hand()), at(3.4, 2.0, 2))); }
+  if (!G.skip) { sub('携帯は圏外。タクシーも人も通らない。', 4); await shot(4.4, (u) => camAt(at(3.6, 1.25, -5.2 + u * 0.4).add(hand()), at(3.4, 2.0, 2))); }
   world.speed = 9; W.stopIn(76); G.arrive = 1; A.horn([0, 0, -12]);
   if (!G.skip) await shot(6.6, (u, t) => { camAt(at(3.1, 0.35 + u * 0.55, -7.9).add(hand(1.4)), V(0.2, 0.9 + u * 0.3, -5.6)); });
-  if (!G.skip) { sub('……バス？　まだ走ってるんだ。', 3); await shot(6.4, (u) => { camAt(lerpV(at(4.7, 1.0, -8.4), at(4.0, 1.15, -6.2), u).add(hand()), V(0.4, 1.05, -4.6 + u * 1.2)); }); }
+  if (!G.skip) { sub('バスだ。まだ走ってるんだ。', 3); await shot(6.4, (u) => { camAt(lerpV(at(4.7, 1.0, -8.4), at(4.0, 1.15, -6.2), u).add(hand()), V(0.4, 1.05, -4.6 + u * 1.2)); }); }
   world.remaining = null; world.speed = world.target = 0; if (stop.position.z < -2.2) { const d = -2.0 - stop.position.z; stop.position.z += d; }
   doors.front.target = 1; A.hiss([0.5, 0, -1]); if (!G.skip) await shot(4.2, (u) => camAt(lerpV(V(3.7, 1.1, -5.6), V(1.0, 1.55, -4.45), u).add(hand(1.6)), lerpV(V(0.6, 1.3, -4.4), V(-0.3, 1.45, -4.2), u)));
   G.cine = null; G.noWalk = false; world.oldTown = world.noTraffic = false; $('place').classList.remove('on'); outside(false); bars(false); G.inIntro = false; G.skip = false; subT = 0; $('sub').textContent = '';
@@ -229,11 +231,11 @@ async function fakeHotel() {
   // 通りすぎた灯りが、うしろから順に消える
   go((async () => { for (const l of H.lamps.slice(0, 4)) { await until(() => P.z < l.z - 1.5 || !G.room); if (!G.room) return; l.on = 0; A.click(); A.buzz(); G.dread += 0.09; } })());
   await sleep(1.4); goal('204号室へ行く', '', 'walk', V(H.OX - 0.9, 1.72, -10.55)); await say('フロントの人、名前も聞かずに鍵をくれたな。');
-  await until(() => P.z < -5); await say('部屋に着いたら、すぐ母さんに電話しよう。');
+  await until(() => P.z < -5); await say('部屋に着いたらすぐ母さんに電話しよう。');
   await until(() => P.z < -9); let open = false; const a = tact({ pos: V(H.OX - 0.9, 1.0, -10.85), r: 0.34, max: 1.7, label: '鍵を開ける', on: () => !open, fn: () => (open = true) }); goal('鍵を開ける', '', 'open', V(H.OX - 0.9, 1.05, -10.85)); await until(() => open); acts.delete(a); temp.delete(a); goal('');
-  A.click(); await sleep(0.5); A.click(); await sleep(0.4); A.squeak([-0.6, 0, -0.4]); await swing(1.45, 1.8); G.rects = H.ROOM; await sleep(0.4); await say('……電気、ついてる。');
+  A.click(); await sleep(0.5); A.click(); await sleep(0.4); A.squeak([-0.6, 0, -0.4]); await swing(1.45, 1.8); G.rects = H.ROOM; await sleep(0.4); await say('電気がついてる。');
   goal('部屋に入る', '', 'walk', V(H.OX - 2.6, 1.1, -10.2)); await until(() => P.x < H.OX - 1.7); A.hush(6, 0.0); await say('私のスーツケース。部屋は合ってる。');
-  goal('ベッドを見る', '', 'walk', V(H.OX - 4.6, 0.85, -11.7)); await until(() => P.x < H.OX - 2.9 && angle(V(H.OX - 4.8, 0.8, -11.9)) < 0.6); goal(''); await say('誰か、寝てる。', 2); await say('……それ、私の服。', 2.2);
+  goal('ベッドを見る', '', 'walk', V(H.OX - 4.6, 0.85, -11.7)); await until(() => P.x < H.OX - 2.9 && angle(V(H.OX - 4.8, 0.8, -11.9)) < 0.6); goal(''); await say('誰か寝てる。', 2); await say('……それ私の服。', 2.2);
   A.speak('okaeri', { pitch: 212, rate: 0.2, g: 0.4, radio: false, pos: rel(V(H.OX - 5, 0.8, -11.9)) }); sub('「おかえり」', 2.6, 'jp'); { const t0 = G.t; await until(() => { lookAtMe(me, 1.5, 1 / 60); return G.t - t0 > 2.6; }); }
   for (const l of [...H.lamps, H.bedLamp]) l.on = 0; A.click(); swing(0, 0.16).catch(() => {}); A.thud([1.4, 0, 0.6], 0.9); G.dread = 0.9; await sleep(2.2);
   // もう一度つくと、起きて座っている
@@ -245,16 +247,16 @@ async function becomeStanding() {
   bars(true); goal(''); G.card = G.hasCard = false; G.skip = false; mina.visible = false; G.light = 0; doors.front.target = 0; world.mode = 'void'; await sleep(1.6);
   const F = cast.student, led2 = ['HUM', 'BRONA', 'HUM', 'TELK', 'HUM']; led('HUM'); G.light = 1; G.dread = 0.3; world.target = 9; A.buzz();
   const see = (y, z, k = 1) => V(Math.sin(G.t * 0.7) * 0.03 * k, y, z).add(hand(0.8));
-  go((async () => { await sleep(0.6); await say('次の一周で降りよう。', 2.4); await say('見逃さないように、立ってればいい。', 2.8); })());
+  go((async () => { await sleep(0.6); await say('次の一周で降りよう。', 2.4); await say('見逃さないように立ってればいい。', 2.8); })());
   await shot(6.6, (u) => camAt(see(1.6 + u * 0.12, 3.7), V(0, 1.6, -4), Math.sin(G.t * 0.8) * 0.01));
   // 何周もするうちに、目の高さが上がっていく
-  let y = 1.72; for (let i = 0; i < 5; i++) { G.light = 0; A.click(); await sleep(0.32); led(led2[i]); for (const k of ['old', 'woman', 'student']) remove(k); if (i % 2 === 0) place('old', 1 + i, -1); if (i !== 2) place('woman', 1 + (i % 3), 1); W.redressAll(['city', 'void', 'city', 'deep', 'void'][i]); G.light = 1; G.dread = 0.3 + i * 0.1; const y0 = y; y += 0.085; A.nails([0, -0.2, 0.05]); if (i === 1) sub('もう一周。', 1.6); if (i === 3) sub('天井、こんなに低かったっけ。', 2.4); await shot(i === 3 ? 2.8 : 1.7, (u) => camAt(see(y0 + (y - y0) * u, 3.7 - i * 0.12), V(0, 1.5 - i * 0.06, -4), 0.03 * i * Math.sin(u * 3))); }
+  let y = 1.72; for (let i = 0; i < 5; i++) { G.light = 0; A.click(); await sleep(0.32); led(led2[i]); for (const k of ['old', 'woman', 'student']) remove(k); if (i % 2 === 0) place('old', 1 + i, -1); if (i !== 2) place('woman', 1 + (i % 3), 1); W.redressAll(['city', 'void', 'city', 'deep', 'void'][i]); G.light = 1; G.dread = 0.3 + i * 0.1; const y0 = y; y += 0.085; A.nails([0, -0.2, 0.05]); if (i === 1) sub('もう一周。', 1.6); if (i === 3) sub('天井ってこんなに低かったっけ。', 2.4); await shot(i === 3 ? 2.8 : 1.7, (u) => camAt(see(y0 + (y - y0) * u, 3.7 - i * 0.12), V(0, 1.5 - i * 0.06, -4), 0.03 * i * Math.sin(u * 3))); }
   // 新しい乗客
   for (const k of ['old', 'woman', 'student']) remove(k); W.redressAll('void'); world.target = 0; led('BRONA', true); A.brakes(); G.dread = 0.45; await shot(3, () => camAt(see(2.13, 3.1), V(0.1, 1.4, -4.2), 0.05)); A.hiss(rel(FRONT)); doors.front.target = 1;
-  if (!F.userData.phoneMesh) givePhone(F); F.userData.phone = false; F.userData.phoneMesh.visible = false; F.visible = true; F.userData.mode = 'walk'; F.userData.head.rotation.set(0.1, 0, 0); F.position.set(1.5, 0, -4.45); let px = F.position.clone(); sub('……人だ。乗ってきた。', 2.8);
+  if (!F.userData.phoneMesh) givePhone(F); F.userData.phone = false; F.userData.phoneMesh.visible = false; F.visible = true; F.userData.mode = 'walk'; F.userData.head.rotation.set(0.1, 0, 0); F.position.set(1.5, 0, -4.45); let px = F.position.clone(); sub('人が乗ってきた。', 2.8);
   const path = [V(1.5, 0, -4.45), V(0.06, 0, -4.4), V(-0.05, 0, -2.4)]; await shot(5.2, (u, t, dt) => { const s = u * 2, a = path[Math.min(1, Math.floor(s))], b = path[Math.min(2, Math.floor(s) + 1)], q = V().lerpVectors(a, b, Math.min(1, s - Math.min(1, Math.floor(s)))), d = q.distanceTo(px); if (d > 0.0005) F.rotation.y = Math.atan2(q.x - px.x, q.z - px.z); stride(F, d); F.position.copy(q); px = q; camAt(see(2.13, 3.1), V(q.x * 0.6, 1.45, q.z), 0.07); });
   doors.front.target = 0; A.hiss(rel(FRONT)); world.target = 9; F.userData.mode = 'idle'; F.userData.speed = 1; F.userData.phone = true; F.userData.phoneMesh.visible = true; F.rotation.y = 0; await shot(3.4, (u) => { lookAtMe(F, 3, 1 / 60); camAt(see(2.13, 3.1 - u * 0.25), V(0, 1.5, -2.4), 0.07 + u * 0.05); });
-  sub('こっちを見てる。やっと、気づいてもらえた。', 3.2); await shot(3.6, (u) => { lookAtMe(F, 3, 1 / 60); camAt(see(2.11, 2.85 - u * 2.6), V(0, 1.5, -2.4), 0.12 + u * 0.1); });
+  sub('こっちを見てる。やっと気づいてもらえた。', 3.2); await shot(3.6, (u) => { lookAtMe(F, 3, 1 / 60); camAt(see(2.11, 2.85 - u * 2.6), V(0, 1.5, -2.4), 0.12 + u * 0.1); });
   // 消灯。目を閉じた乗客のそばへ
   A.powerDown(); G.light = 0; await sleep(1.7); F.userData.phone = false; F.userData.phoneMesh.visible = false; F.userData.mode = 'sit'; place('student', 3, -1, false); F.rotation.y = Math.PI; F.userData.head.rotation.set(0.34, 0, 0); G.light = 0.5; G.dread = 0.6; const hd = () => headPos(F);
   go((async () => { for (let i = 0; i < 6; i++) { A.step([0, -1.5, 0.1], true, 0.4); await sleep(0.95); } })()); await shot(6.4, (u) => camAt(lerpV(V(0.02, 2.1, 1.7), V(0.02, 1.86, -0.9), u).add(hand()), hd().add(V(0, 0, -0.05)), 0.15 + u * 0.12));
@@ -266,7 +268,7 @@ async function becomeStanding() {
 const colossus = (() => { const g = new THREE.Group(), t = human('mina'); t.position.y = -1.96; g.add(t); g.scale.setScalar(13); g.visible = false; scene.add(g); g.userData.t = t; return g; })();
 async function colossusPass() {
   A.hush(7); world.target = 0.6; G.dread = 0.75; goal(''); await sleep(2); A.groan([2, 1, -2]); await say('急に遅くなった。', 2.2); bars(true); colossus.visible = true; colossus.position.set(3.7, 0.95, -13); colossus.rotation.y = -Math.PI / 2; world.fill = 1; A.riser(5, 0.07);
-  const t0 = G.t; await until(() => { const u = (G.t - t0) / 6; colossus.position.z = THREE.MathUtils.lerp(-13, eye.z, W.smooth(0, 1, u)); return u >= 1; }); A.groan([1.5, 0, 0]); G.shake = 0.5; await sleep(1.6); A.boom(1); colossus.userData.stare = true; await sleep(3.4); await flicker(6); colossus.visible = colossus.userData.stare = false; world.fill = 0; bars(false); world.target = 9; await say('もう、窓の外を見るのはやめよう。');
+  const t0 = G.t; await until(() => { const u = (G.t - t0) / 6; colossus.position.z = THREE.MathUtils.lerp(-13, eye.z, W.smooth(0, 1, u)); return u >= 1; }); A.groan([1.5, 0, 0]); G.shake = 0.5; await sleep(1.6); A.boom(1); colossus.userData.stare = true; await sleep(3.4); await flicker(6); colossus.visible = colossus.userData.stare = false; world.fill = 0; bars(false); world.target = 9; await say('もう窓の外を見るのはやめよう。');
 }
 
 /* ───── 予告のない異変 ───── 台本とは別に、忘れたころに一つだけ起こす。説明も効果音も付けないものを混ぜる */
@@ -314,8 +316,8 @@ function guide() {
   const p = on && G.at ? (typeof G.at === 'function' ? G.at() : G.at) : null, mk = $('mark'); lead(p);
   if (on && G.need && G.lid < 0.5) {
     const n = G.need; [key, msg, btn] = NEED[n] || ['', '', ''];
-    if (n === 'read' && G.phoneUp) { key = btn = ''; msg = scanO ? (G.read[scanO.id] === scanO.ver() ? '' : 'そのまま動かさない') : '目印の文字を、スマホの画面に入れる'; }
-    if (n === 'count' && G.phoneUp) { key = btn = ''; msg = '席にいるのに、画面に写らない人を探す'; }
+    if (n === 'read' && G.phoneUp) { key = btn = ''; msg = scanO ? (G.read[scanO.id] === scanO.ver() ? '' : 'そのまま動かさない') : '目印の文字をスマホの画面に入れる'; }
+    if (n === 'count' && G.phoneUp) { key = btn = ''; msg = '席にいるのに画面に写らない人を探す'; }
     if (n === 'back') { [key, msg, btn] = G.phoneUp ? ['', '後ろの席を写す', ''] : ['F', 'スマホを出す', 'tPhone']; }
     if (n === 'look') { msg = $('goal').textContent.includes('映っている') ? '窓ガラスを見る' : '窓の外を見る'; key = isTouch ? '' : 'マウス'; }
     if (n === 'walk') { key = 'WASD'; msg = '目印まで歩く'; }
@@ -364,10 +366,10 @@ async function wetRider() {
   goal(''); const w1 = cast.wet, me1 = () => G.seat || { x: 0.5, z: P.z }, drip = (n) => { for (let i = 0; i < n; i++) setTimeout(() => G.state === 'play' && w1.visible && A.drip(rel(w1.position)), i * 620); };
   const put = (x, z) => { w1.position.set(x, 0.012, z - 0.02); w1.visible = true; w1.userData.head.rotation.set(0.78, 0, 0.06); };
   await sleep(1.2); const s = me1(), sx = Math.sign(s.x) || 1, far = seats.filter((q) => !q.who && Math.sign(q.x) === -sx && q.z < s.z + 0.3 && q.z > s.z - 2.6).sort((a, b) => b.z - a.z || Math.abs(b.x) - Math.abs(a.x))[0] || { x: -sx * 0.5, z: s.z };
-  A.hiss(rel(MID)); await sleep(1.4); A.step(rel(V(0, 0, far.z)), true, 0.35); await sleep(0.8); A.step(rel(V(0.2, 0, far.z)), true, 0.3); await sleep(1); put(far.x, far.z); drip(5); sub('（すぐ近くで、水が垂れている）', 3.4); goal('', '', 'look'); G.at = () => headPos(w1);
+  A.hiss(rel(MID)); await sleep(1.4); A.step(rel(V(0, 0, far.z)), true, 0.35); await sleep(0.8); A.step(rel(V(0.2, 0, far.z)), true, 0.3); await sleep(1); put(far.x, far.z); drip(5); sub('（すぐ近くで水が垂れている）', 3.4); goal('', '', 'look'); G.at = () => headPos(w1);
   let n = 0; const saw = await until(() => { if (++n % 220 === 0) drip(4); return angle(headPos(w1)) < 0.34; }, 15); G.at = null; G.need = ''; if (saw) { A.hush(6, 0.05); G.dread = 0.5; await sleep(1.7); }
   A.buzz(); G.light = 0; await sleep(save.soft ? 0.9 : 0.55); { const q = me1(), nx = Math.abs(q.x) > 0.7 ? Math.sign(q.x) * 0.5 : Math.sign(q.x || 1) * 0.95; put(nx, q.z); } drip(3); await sleep(0.5); G.light = 0.34; G.dread = 0.9; $('sub').textContent = ''; A.breath([Math.abs(me1().x) > 0.7 ? -0.5 : 0.5, 0, 0], 0.6);
-  await until(() => angle(headPos(w1)) < 0.5, 5); await sleep(save.soft ? 0.8 : 1.15); G.light = 0; A.powerDown(); await sleep(0.8); w1.visible = false; G.light = 1; G.dread = 0.3; await sleep(1); await say('……隣の席、びしょびしょだ。'); await say('いつ乗ってきたの。どこも停まってないのに。', 3.2);
+  await until(() => angle(headPos(w1)) < 0.5, 5); await sleep(save.soft ? 0.8 : 1.15); G.light = 0; A.powerDown(); await sleep(0.8); w1.visible = false; G.light = 1; G.dread = 0.3; await sleep(1); await say('隣の席がびしょびしょだ。'); await say('いつ乗ってきたの。どこも停まってないのに。', 3.2);
 }
 const CH = [
   { name: '一　車窓', async run() {
@@ -376,40 +378,40 @@ const CH = [
     world.speed = 0; world.target = 0; doors.front.open = 1; await sleep(0.6); A.hiss(rel(FRONT)); doors.front.target = 0; await sleep(1.2); world.target = 9;
     chapterCard('一　車窓').catch(() => {}); await sleep(2.2);
     await say('乗っちゃったけど、ホテルの近く通るかな。'); await say('雨の中を歩くよりはいいか。');
-    goal('運転席の後ろにある掲示板を翻訳する', 'スマホのカメラを文字に向けると、日本語になる', 'read', BOARD); await needBoard(); await sleep(1.2); await say('ちゃんと訳せる。助かった。'); goal('下の貼り紙も翻訳する', '', 'read', V(-1.0, 1.24, -4.1)); await until(() => didRead('miss')); await say('行方不明の人か。44番って……このバスだ。');
-    goal('窓ぎわの席に座る', '', 'sit', freeSeat(true)); await until(() => G.seat); await message(0); await say('母さんが、ずっと来たがってた街なのに。けんかして、一人で来た。'); await say('三日も返事してない。……ホテルに帰ったら、電話しよう。'); await say('電池もうあんまりないな。');
+    goal('運転席の後ろにある掲示板を翻訳する', 'スマホのカメラを文字に向けると日本語になる', 'read', BOARD); await needBoard(); await sleep(1.2); await say('ちゃんと訳せる。助かった。'); goal('下の貼り紙も翻訳する', '', 'read', V(-1.0, 1.24, -4.1)); await until(() => didRead('miss')); await say('行方不明の人か。44番ってこのバスだ。');
+    goal('窓ぎわの席に座る', '', 'sit', freeSeat(true)); await until(() => G.seat); await message(0); await say('母さんがずっと来たがってた街なのに、けんかして一人で来た。'); await say('三日も返事してない。ホテルに帰ったら電話しよう。'); await say('電池もうあんまりないな。');
     goal('窓の外を見て待つ', '', 'look', () => (G.watch ? headPos(G.watch) : V(4, 1.4, eye.z - 1))); passes = 0;
     for (const [x, f] of [[5.4, false], [4.7, false], [3.7, true]]) {
       const s = loopShop(x, false); G.watch = f ? null : s.userData.man; G.turn = false; if (f) { s.userData.man.visible = false; footprints(s); G.at = () => V(4.2, 0.4, s.position.z); } await until(() => s.position.z > -13);
       if (f) { world.target = 2.6; A.hush(9, 0.15); G.dread = 0.3; }
-      await until(() => angle(headPos(s.userData.man)) < 0.3 && s.position.z > -12, f ? 12 : 4); if (f) { await until(() => s.position.z > eye.z - 5.5); await say('……いない。', 1.8); await say('濡れた足跡だけ、このバスまで続いてる。', 3.4); } await until(() => s.position.z > (f ? eye.z + 5 : 14)); world.target = 9; passes++;
-      if (passes === 1) await say('薬局の前に、誰か立ってる。傘もささないで。'); if (passes === 2) { await sleep(3); await say('あれ、さっきの薬局だ。あの人も、まだいる。'); }
+      await until(() => angle(headPos(s.userData.man)) < 0.3 && s.position.z > -12, f ? 12 : 4); if (f) { await until(() => s.position.z > eye.z - 5.5); await say('……いない。', 1.8); await say('濡れた足跡だけがこのバスまで続いてる。', 3.4); } await until(() => s.position.z > (f ? eye.z + 5 : 14)); world.target = 9; passes++;
+      if (passes === 1) await say('薬局の前に誰か立ってる。傘もささないで。'); if (passes === 2) { await sleep(3); await say('あれ、さっきの薬局だ。あの人もまだいる。'); }
       if (passes === 3) await wetRider();
       await sleep(2.5);
     }
-    G.watch = G.at = null; A.ding(rel(FRONT)); board('VESTI OMU/NELA TIRKA/SOVU ENTAL/HUM HUM', '窓の外の人と、目を合わせないでください。\nむこうも、こちらを見つけます。', true); goal('掲示板の文字が変わった。もう一度翻訳する', '', 'read', BOARD); await needBoard(); await sleep(2.5);
+    G.watch = G.at = null; A.ding(rel(FRONT)); board('VESTI OMU/NELA TIRKA/SOVU ENTAL/HUM HUM', '窓の外の人と目を合わせないでください。\nむこうもこちらを見つけます。', true); goal('掲示板の文字が変わった。もう一度翻訳する', '', 'read', BOARD); await needBoard(); await sleep(2.5);
   } },
   { name: '二　見ないで', async run() {
     base({ bat: 36, dread: 0.18, gazeRule: true }); crowdSeats(); W.redressAll('city'); world.mode = 'stare'; world.crowd = 1; P.z = -1; P.yaw = 0; led('HUM'); G.ledT = 'つぎは　環状'; G.mapT = '路線図\n環状 ― 環状 ― 環状 ― 環状\n― 停留所で　待っています';
-    board('VESTI OMU/NELA TIRKA/SOVU ENTAL', '窓の外の人と、目を合わせないでください。\nむこうも、こちらを見つけます。', true);
-    await chapterCard('二　見ないで'); await say('窓の外に、人が立ってる。さっきまで誰もいなかったのに。'); await say('みんな、バスの中の私を見てる。', 2.8); goal('窓の上の路線図を翻訳する', '窓の外の人の顔を見続けると、見つかる', 'read', MAPP);
-    await sleep(3); world.crowd = 2; go((async () => { await sleep(9); G.runnerOn = true; runner.userData.n = 0; runner.position.set(3.9, -0.46, W.lampU.lPh.value - 12 * Math.round((W.lampU.lPh.value - eye.z + 26) / 12) + 1.8); runner.visible = true; await sleep(6); await say('……外のあの人、さっきも立ってた。'); await sleep(5); await say('だんだん、バスに近づいてきてない？'); })());
+    board('VESTI OMU/NELA TIRKA/SOVU ENTAL', '窓の外の人と目を合わせないでください。\nむこうもこちらを見つけます。', true);
+    await chapterCard('二　見ないで'); await say('窓の外に人が立ってる。さっきまで誰もいなかったのに。'); await say('みんなバスの中の私を見てる。', 2.8); goal('窓の上の路線図を翻訳する', '窓の外の人の顔を見続けると見つかる', 'read', MAPP);
+    await sleep(3); world.crowd = 2; go((async () => { await sleep(9); G.runnerOn = true; runner.userData.n = 0; runner.position.set(3.9, -0.46, W.lampU.lPh.value - 12 * Math.round((W.lampU.lPh.value - eye.z + 26) / 12) + 1.8); runner.visible = true; await sleep(6); await say('……外のあの人、さっきも立ってた。'); await sleep(5); await say('だんだんバスに近づいてきてない？'); })());
     await until(() => didRead('map')); W.mirrorLook(1); await sleep(1); await say('環状しか書いてない。どこで降りればいいの。'); goal('次の停留所まで待つ', '窓の外の人の顔を見ない。床や反対側を見る'); world.crowd = 3; world.mode = 'flip'; G.dread = 0.4;
-    await sleep(7); A.squeak([1.2, 0, 0]); await sleep(4); await say('外の景色、上下が逆になってない？', 3); await sleep(7); runner.visible = false; A.thud([0, 1.6, 0.6], 0.8); G.shake = 0.3; await say('……バスの屋根に、何か乗った。'); await sleep(3); await flicker(4);
+    await sleep(7); A.squeak([1.2, 0, 0]); await sleep(4); await say('外の景色が上下逆になってない？', 3); await sleep(7); runner.visible = false; A.thud([0, 1.6, 0.6], 0.8); G.shake = 0.3; await say('バスの屋根に何か乗った。'); await sleep(3); await flicker(4);
   } },
   { name: '三　停留所', async run() {
     base({ bat: 31, dread: 0.25 }); crowdSeats(); W.redressAll('flip'); world.mode = 'void'; P.z = -2.4; P.yaw = 0; led('HUM', true); G.ledT = 'つぎ、とまります'; G.mapT = '路線図\n待っています　待っています';
     board('TIRKA SELOM/NADU VERIM/OSTA KELP/BIRESA', 'この停留所では、だれも乗せないでください。\n扉の横の緑のボタンを押しつづけると、閉まります。\n扉は二つあります。', true);
-    await chapterCard('三　停留所'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('誰も乗せるなってこと？　緑のボタンで扉を閉めればいいんだ。'); await say('誰も降車ボタンを押してないのに、停まるの？', 3.2);
-    const stop = W.addProp(W.busStop({ people: 7 }), -48); W.stopIn(46.2); goal('前の扉の横へ行く', '着いたら、誰も乗ってこないように扉を閉める', 'walk', V(1.16, 1.28, -3.85)); const q = stop.userData.people; world.fill = 2; await until(() => world.speed === 0 && world.remaining === null); await sleep(0.8); await say('外で待ってる人、私の服を着てる。ホテルに置いてきたスーツケースまで。', 3);
+    await chapterCard('三　停留所'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('誰も乗せるなってこと？　緑のボタンで扉を閉めればいいんだ。'); await say('誰も降車ボタンを押してないのに停まるの？', 3.2);
+    const stop = W.addProp(W.busStop({ people: 7 }), -48); W.stopIn(46.2); goal('前の扉の横へ行く', '着いたら誰も乗ってこないように扉を閉める', 'walk', V(1.16, 1.28, -3.85)); const q = stop.userData.people; world.fill = 2; await until(() => world.speed === 0 && world.remaining === null); await sleep(0.8); await say('外で待ってる人が私の服を着てる。ホテルに置いてきたスーツケースまで。', 3);
     for (const [k, time] of [['front', 13], ['mid', 12]]) {
-      const d = doors[k], p = q[k === 'front' ? 0 : 4]; let done = false; if (k === 'mid') sub('うしろの扉！', 2.5, 'jp'); A.hiss(rel(k === 'front' ? FRONT : MID)); d.target = 1; d.btnMat.emissiveIntensity = 2.5; goal(k === 'front' ? '前の扉を閉める' : '真ん中の扉を閉める', '乗られる前に、緑のボタンを長押し', 'hold', d.btn.getWorldPosition(V(0, 0, 0)));
+      const d = doors[k], p = q[k === 'front' ? 0 : 4]; let done = false; if (k === 'mid') sub('うしろの扉！', 2.5, 'jp'); A.hiss(rel(k === 'front' ? FRONT : MID)); d.target = 1; d.btnMat.emissiveIntensity = 2.5; goal(k === 'front' ? '前の扉を閉める' : '真ん中の扉を閉める', '乗られる前に緑のボタンを長押し', 'hold', d.btn.getWorldPosition(V(0, 0, 0)));
       const a = tact({ pos: d.btn.getWorldPosition(V(0, 0, 0)), r: 0.13, max: 1.6, label: '押しつづけて閉める', hold: 2.4, on: () => !done, fn: () => { done = true; push(d.btn); } }), t0 = G.t, from = p.position.clone(), to = V(1.98, -0.46, d.z - stop.position.z); let last = 0;
       p.userData.face = true; await until(() => { const u = clamp((G.t - t0 - 1.5) / time, 0, 1), n = Math.floor(u * 9); G.dread = 0.3 + u * 0.6; { const nx = V().lerpVectors(from, to, u), dd = nx.distanceTo(p.position); p.position.copy(nx); if (u > 0 && u < 1) stride(p, dd, 'stalk'); else p.userData.mode = 'idle'; p.userData.twitch = 0.5; } if (n > last) { last = n; A.step(rel(p.getWorldPosition(V(0, 0, 0))), true, 0.6); G.flick = save.soft ? 0.7 : 0.35; setTimeout(() => (G.flick = 1), 90); } if (u >= 1 && !done) { kill('相席', '扉の横の緑のボタンを長押しすると閉まる。'); return false; } return done; });
       temp.delete(a); acts.delete(a); d.target = 0; d.btnMat.emissiveIntensity = 0.3; A.hiss(rel(MID)); await sleep(1); A.thud(rel(k === 'front' ? FRONT : MID)); await sleep(0.6);
     }
     world.fill = 0; G.dread = 0.4; world.target = 9; goal(''); await sleep(1.5); W.mirrorLook(2); await say('閉まった。大丈夫、誰も乗ってない。'); for (let i = 0; i < 6; i++) { A.squeak([rnd(-1, 1), 0, rnd(-1, 1)]); W.glassU.hands.value = (i + 1) / 6; W.glassU.mist.value = 0.1 + i * 0.15; await sleep(0.55); }
-    await say('窓に、手の跡がついてる。'); await say('拭いたら消えた。外じゃなくて、車内側についてるんだ。'); W.glassU.mist.value = 0.3; W.glassU.hands.value = 0.6; G.ghostOn = true; ghost.visible = true; goal('窓ぎわの席に座る', '', 'sit', freeSeat(true)); await until(() => G.seat); goal('窓に映っている車内を見る', '', 'look', () => headPos(ghost)); await until(() => angle(headPos(ghost)) < 0.42, 14); A.hush(4); await sleep(0.5); A.sting(0.12); G.dread = 0.7; G.shake = 0.2; await sleep(1.4); await say('後ろに、誰か', 1.8); await flicker(5); ghost.visible = G.ghostOn = false; await say('誰もいない。窓には映ってたのに。'); await sleep(1.2); await message(1); await say('……電話なんて、してない。'); await say('この返事、書いたの私じゃない。'); await sleep(0.8);
+    await say('窓に手の跡がついてる。'); await say('拭いたら消えた。外じゃなくて車内側についてるんだ。'); W.glassU.mist.value = 0.3; W.glassU.hands.value = 0.6; G.ghostOn = true; ghost.visible = true; goal('窓ぎわの席に座る', '', 'sit', freeSeat(true)); await until(() => G.seat); goal('窓に映っている車内を見る', '', 'look', () => headPos(ghost)); await until(() => angle(headPos(ghost)) < 0.42, 14); A.hush(4); await sleep(0.5); A.sting(0.12); G.dread = 0.7; G.shake = 0.2; await sleep(1.4); await say('後ろに誰か', 1.8); await flicker(5); ghost.visible = G.ghostOn = false; await say('誰もいない。窓には映ってたのに。'); await sleep(1.2); await message(1); await say('電話なんてしてない。'); await say('この返事、書いたの私じゃない。'); await sleep(0.8);
   } },
   { name: '四　頭数', async run() {
     base({ bat: 25, dread: 0.3 }); W.redressAll('void'); world.mode = 'deep'; W.glassU.hands.value = 0.7; W.glassU.mist.value = 0.4; P.z = 0; P.yaw = 0; led('HUM'); G.ledT = 'ご乗車　ありがとうございます'; let miss = 0;
@@ -418,24 +420,24 @@ const CH = [
     for (let r = 0; r < 3; r++) {
       const same = r === 2, odd = same ? null : r ? pick(['old', 'woman', 'extra']) : 'extra', spots = mix([[1, -1], [3, -1], [5, -1], [7, -1], [1, 1], [3, 1], [5, 1]]), cs = {}; for (const k of full) { W.setLayer(cast[k], 0); remove(k); }
       for (const k of same ? ['old', 'woman', 'student'] : [...full.filter((q) => q !== odd), odd]) { cs[k] = spots.pop(); place(k, ...cs[k]); } if (odd) W.setLayer(cast[odd], 1); if (r) G.headsOnMe = same ? 2 : 1;
-      if (!r) { goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('私のほかに三人のはずなのに、四人乗ってる。スマホに写らない人が偽物なんだ。'); } else await say(same ? 'お客さんたち、まだ私を見てる。……今度は、何人乗ってる？' : 'また四人乗ってる。お客さんが、みんな私を見てる。');
-      goal(same ? '車内の客の数を確かめる' : 'カメラに写らない客を降ろす', same ? '自分のほかに四人なら、一人を降ろす。三人なら、押さずに待つ' : '見つけたら、その席の横の赤いボタンを押す', 'count'); let hit = null; const bs = [];
+      if (!r) { goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('私のほかに三人のはずなのに四人乗ってる。スマホに写らない人が偽物なんだ。'); } else await say(same ? 'お客さんたちがまだ私を見てる。今度は何人乗ってる？' : 'また四人乗ってる。みんな私を見てる。');
+      goal(same ? '車内の客の数を確かめる' : 'カメラに写らない客を降ろす', same ? '自分のほかに四人なら一人を降ろす。三人なら押さずに待つ' : '見つけたらその席の横の赤いボタンを押す', 'count'); let hit = null; const bs = [];
       for (const k in cs) { const b = W.rowButtons.find((q) => q.row === cs[k][0] && q.side === cs[k][1]); b.mat.emissiveIntensity = 0.9; bs.push([b, tact({ pos: b.mesh.position, r: 0.09, max: 1.5, label: 'この席の人を降ろす', on: () => !hit && cast[k].visible, fn: () => { hit = k; push(b.mesh); A.ding(null); } })]); }
       while (hit !== odd || same) {
         hit = null; if (!(await until(() => hit, same ? 16 : 1e9))) break; led('HUM', true); await sleep(0.8);
-        if (hit !== odd) { const k = hit; miss++; A.powerDown(); G.light = 0; await sleep(1.2); A.speak('iya', { pitch: 300, rate: 0.5, pos: [0, 0, -1] }); await sleep(1); remove(k); G.light = 1; G.dread += 0.25; if (miss > 1) { mina.visible = true; mina.position.set(P.x, 0, P.z + 0.5); await sleep(0.3); kill('本物の客を降ろした', same ? '三人そろっているときは、押さずに待つ。' : 'カメラを向けて、画面に写らない一人を探す。'); await sleep(9); } await say(same ? '三人で合ってたのに、本物の人を降ろしちゃった。' : '今降ろした人、スマホに写ってた。間違えた。'); hit = null; if (same) break; }
+        if (hit !== odd) { const k = hit; miss++; A.powerDown(); G.light = 0; await sleep(1.2); A.speak('iya', { pitch: 300, rate: 0.5, pos: [0, 0, -1] }); await sleep(1); remove(k); G.light = 1; G.dread += 0.25; if (miss > 1) { mina.visible = true; mina.position.set(P.x, 0, P.z + 0.5); await sleep(0.3); kill('本物の客を降ろした', same ? '三人そろっているときは押さずに待つ。' : 'カメラを向けて画面に写らない一人を探す。'); await sleep(9); } await say(same ? '三人で合ってたのに、本物の人を降ろしちゃった。' : '今降ろした人はスマホに写ってた。間違えた。'); hit = null; if (same) break; }
       }
       if (same) { for (const [b, a] of bs) { b.mat.emissiveIntensity = 0.03; acts.delete(a); temp.delete(a); } goal(''); if (!miss) await say('三人。これで合ってるはず。'); A.chime(rel(FRONT)); await sleep(1.6); break; }
-      A.powerDown(); G.light = 0; await sleep(0.9); A.step([0.5, -1, -0.6], true); await sleep(0.5); A.step([0.8, -1, -1.2], true); await sleep(0.6); A.hiss(rel(MID)); remove(odd); await sleep(1); G.light = 1; led('HUM'); for (const [b, a] of bs) { b.mat.emissiveIntensity = 0.03; acts.delete(a); temp.delete(a); } await say(r ? 'これで三人。合ってる。' : 'シートがびしょびしょだ。'); await sleep(1.5); if (!r) { await colossusPass(); if (!save.keep.includes(1)) { await say('……席に、何か置いてある。'); goal('席の忘れ物を見る', '', 'pick', () => V(keepMesh[1].position.x, 0.62, keepMesh[1].position.z)); await until(() => save.keep.includes(1)); goal(''); await sleep(1.2); } }
+      A.powerDown(); G.light = 0; await sleep(0.9); A.step([0.5, -1, -0.6], true); await sleep(0.5); A.step([0.8, -1, -1.2], true); await sleep(0.6); A.hiss(rel(MID)); remove(odd); await sleep(1); G.light = 1; led('HUM'); for (const [b, a] of bs) { b.mat.emissiveIntensity = 0.03; acts.delete(a); temp.delete(a); } await say(r ? 'これで三人。合ってる。' : 'シートがびしょびしょだ。'); await sleep(1.5); if (!r) { await colossusPass(); if (!save.keep.includes(1)) { await say('席に何か置いてある。'); goal('席の忘れ物を見る', '', 'pick', () => V(keepMesh[1].position.x, 0.62, keepMesh[1].position.z)); await until(() => save.keep.includes(1)); goal(''); await sleep(1.2); } }
     }
     G.headsOnMe = 0; goal('スマホでいちばん後ろの席を写す', '', 'back', V(0, 1.5, 4.05)); for (const k of full) W.setLayer(cast[k], 1); mina.visible = true; mina.position.set(0, 0, 4.05); mina.rotation.y = Math.PI; W.setLayer(mina, 2);
-    await until(() => G.phoneK > 0.9 && angle(V(0, 1.5, 4.05)) < 0.3); A.hush(3); await sleep(0.4); A.sting(0.2); G.zoom = 1; G.dread = 0.85; await sleep(2.6); await say('残った三人も、スマホに写ってない。'); await say('じゃあ、いちばん後ろに立ってるのは誰。'); G.phoneUp = false; A.hush(4, 0); await sleep(1.3); G.light = 0; A.click(); await sleep(1.1); W.setLayer(mina, 0); { const f = V(dir.x, 0, dir.z).normalize(); mina.position.set(clamp(eye.x + f.x * 0.8, -0.3, 0.3), 0, eye.z + f.z * 0.95); mina.rotation.y = Math.atan2(-f.x, -f.z); } mina.userData.head.rotation.set(0.35, 0, 0.32); G.light = 0.8; A.sting(0.42); G.shake = 0.55; G.dread = 1; await sleep(save.soft ? 0.7 : 0.42); G.light = 0; await sleep(0.7); mina.visible = false; G.light = 1; A.ringing(5); G.dread = 0.7; await say('……今の、なに。');
+    await until(() => G.phoneK > 0.9 && angle(V(0, 1.5, 4.05)) < 0.3); A.hush(3); await sleep(0.4); A.sting(0.2); G.zoom = 1; G.dread = 0.85; await sleep(2.6); await say('残った三人もスマホに写ってない。'); await say('じゃあ、いちばん後ろに立ってるのは誰？'); G.phoneUp = false; A.hush(4, 0); await sleep(1.3); G.light = 0; A.click(); await sleep(1.1); W.setLayer(mina, 0); { const f = V(dir.x, 0, dir.z).normalize(); mina.position.set(clamp(eye.x + f.x * 0.8, -0.3, 0.3), 0, eye.z + f.z * 0.95); mina.rotation.y = Math.atan2(-f.x, -f.z); } mina.userData.head.rotation.set(0.35, 0, 0.32); G.light = 0.8; A.sting(0.42); G.shake = 0.55; G.dread = 1; await sleep(save.soft ? 0.7 : 0.42); G.light = 0; await sleep(0.7); mina.visible = false; G.light = 1; A.ringing(5); G.dread = 0.7; await say('今のなに。');
   } },
   { name: '五　消灯', async run() {
     base({ bat: 17, dread: 0.4 }); world.mode = 'void'; W.redressAll('void'); W.glassU.hands.value = 0.6; W.glassU.mist.value = 0.5; P.z = -1; P.yaw = 0; led(''); G.ledT = ''; crowdSeats(); G.headsOnMe = 0.6;
     W.mirrorLook(3);
     board('SOVU NERATI/LUMA OSTEK/VEST ORIM/HUM TASK NEI', 'まもなく消灯します。座って、目を閉じてください。\n鐘が二つ鳴るまで、開けないでください。\nお客様の国の言葉が聞こえても、それは当社の放送ではありません。', true);
-    await chapterCard('五　消灯'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('座って、鐘が二つ鳴るまで目を閉じてればいいのね。'); goal('近くの席に座る', '', 'sit', freeSeat(false)); await until(() => G.seat); G.lockMove = true; goal('目を閉じる', '鐘が二つ続けて鳴るまで、離さない', 'eyes'); await sleep(2.5); await flicker(4); A.powerDown(); G.light = 0; world.target = 3;
+    await chapterCard('五　消灯'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('座って、鐘が二つ鳴るまで目を閉じてればいいのね。'); goal('近くの席に座る', '', 'sit', freeSeat(false)); await until(() => G.seat); G.lockMove = true; goal('目を閉じる', '鐘が二つ続けて鳴るまで離さない', 'eyes'); await sleep(2.5); await flicker(4); A.powerDown(); G.light = 0; world.target = 3;
     if (!(await until(() => G.lid > 0.95, 6))) { kill('目が合った', '電気が消えたらすぐに目を閉じる。'); return; }
     goal(''); for (const k of ['old', 'woman', 'student']) remove(k); let ok = false, from = 5.4, safe = 0; const z = G.seat.z, x = G.seat.x, at = { z: from };
     mina.visible = true; mina.position.set(0, 0, 4.15);
@@ -446,39 +448,39 @@ const CH = [
     await announce('お客様。ホテルに到着しました。目を開けてください。', 'okyakusama hoteru ni toutyaku shimashita me o akete kudasai', { jp: true, bad: true }); await sleep(2.2);
     A.speak('okaasan yo samui kara akete', { pitch: 176, rate: 0.86, g: 0.75, pos: [-Math.sign(x) * 0.3, 0.05, 0.25], radio: false }); sub('お母さんよ。寒いから、ここを開けて。', 3.6, 'jp'); await sleep(4.4);
     A.breath([-Math.sign(x) * 0.25, 0.1, -0.2], 0.8); await sleep(3); A.speak('nee kikoeteru desho', { whisper: true, g: 0.9, pos: [-Math.sign(x) * 0.25, 0.1, -0.1], radio: false }); sub('ねえ、聞こえてるでしょ？', 3.6, 'jp'); await sleep(4.6); A.speak('yokatta me o akete', { whisper: true, g: 0.9, pos: [-Math.sign(x) * 0.25, 0.1, -0.1], radio: false }); sub('よかったあ。目、開けていいよ。', 3.4, 'jp'); await sleep(4.4);
-    A.ding(rel(FRONT)); sub('（鐘が、一つ）', 2.4); await sleep(4.2); await walk(z - 2.4, 5, 0.7); A.chime(rel(FRONT)); ok = true; sub('（鐘が、二つ）', 3); goal('もう目を開けていい', isTouch ? '指を離す' : 'Space を離す'); mina.position.set(0.1, 0, -3.3); mina.rotation.y = Math.PI; G.light = 0.35; G.dread = 0.5; await until(() => G.lid < 0.1); await sleep(0.8); await say('……通路に、誰か立ってる。', 2.6); await flicker(4); mina.visible = false; G.light = 1; world.target = 9; await say('ほかのお客さんが、みんな消えてる。', 3.5); { const o = keepMesh[1], s = G.seat; if (s) { o.position.set(s.x, 0.66, s.z - 0.3); o.rotation.y = Math.PI / 2; o.visible = true; } await say('……私の膝に、さっきのマフラーがかかってる。'); await say('さっき隣にいたのは、あの子だったのかな。'); } await sleep(0.8); await message(2); await say('母さん、玄関を開けちゃだめ。それ、私じゃない。', 2.6); await say('早くこのバスを降りて、母さんに電話しないと。'); G.lockMove = false; await sleep(1.5);
+    A.ding(rel(FRONT)); sub('（鐘が一つ）', 2.4); await sleep(4.2); await walk(z - 2.4, 5, 0.7); A.chime(rel(FRONT)); ok = true; sub('（鐘が二つ）', 3); goal('もう目を開けていい', isTouch ? '指を離す' : 'Space を離す'); mina.position.set(0.1, 0, -3.3); mina.rotation.y = Math.PI; G.light = 0.35; G.dread = 0.5; await until(() => G.lid < 0.1); await sleep(0.8); await say('通路に誰か立ってる。', 2.6); await flicker(4); mina.visible = false; G.light = 1; world.target = 9; await say('ほかのお客さんがみんな消えてる。', 3.5); { const o = keepMesh[1], s = G.seat; if (s) { o.position.set(s.x, 0.66, s.z - 0.3); o.rotation.y = Math.PI / 2; o.visible = true; } await say('私の膝にさっきのマフラーがかかってる。'); await say('さっき隣にいたのはあの子だったのかな。'); } await sleep(0.8); await message(2); await say('母さん、玄関を開けちゃだめ。それ私じゃない。', 2.6); await say('早くこのバスを降りて母さんに電話しないと。'); G.lockMove = false; await sleep(1.5);
   } },
   { name: '六　つぎ、とまります', async run() {
     base({ bat: 9, dread: 0.4, noSit: true, hasCard: true }); world.mode = 'deep'; W.redressAll('deep'); W.glassU.hands.value = 0.5; W.glassU.mist.value = 0.25; P.z = -1.2; P.yaw = 0; led('');
     board('ORELTI KANTO/VI SOLA NOMA/KARDU EST/BIRESA TOMU', 'お降りの停留所でだけ、ボタンを押してください。\n名前はカードの文字と、よくお確かめください。\n似た名前の停留所には、似たものがあります。', true); await chapterCard('六　つぎ、とまります'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard();
     G.card = true; await say('そうだ、ホテルのカード。同じ字のバス停で降りればいいんだ。');
-    mina.visible = true; mina.position.set(0, 0, 4.1); mina.rotation.y = Math.PI; G.chase = true; G.dread = 0.6; A.sting(0.16); G.shake = 0.25; await say('後ろに立ってる人、見てないと近づいてくる。', 3.2);
+    mina.visible = true; mina.position.set(0, 0, 4.1); mina.rotation.y = Math.PI; G.chase = true; G.dread = 0.6; A.sting(0.16); G.shake = 0.25; await say('後ろに立ってる人は、見てないと近づいてくる。', 3.2);
     const near = ['OR~VELA', 'ORVLEA', 'OVRELA', 'ORVEIA', 'ORVELLA'].map((n) => [Math.random(), n]).sort((p, q) => p[0] - q[0]).map(([, n]) => ({ n, f: 1 })), tail = [near[1], { n: 'ORVELA', r: 1 }]; if (Math.random() < 0.5) tail.reverse(); if (tail[0].r) tail.push(near[2]);
     const order = [near[0], { n: 'TASMIN', m: 1 }, ...tail, { n: 'HUM', x: 1 }]; let pressed = false, freed = false;
     for (const b of W.rowButtons) { b.mat.emissiveIntensity = 0.45; tact({ pos: b.mesh.position, r: 0.09, max: 1.5, label: '降車ボタンを押す', on: () => G.canPress && !pressed, fn: () => { pressed = true; push(b.mesh); A.ding(null); G.ledStop(); } }); }
     for (const s of order) {
       if (freed && s.f) continue; pressed = false; led(s.n); G.ledT = s.m ? 'つぎは　タスミン' : s.x ? '終点は　ございません' : 'つぎは　ホテル前'; G.ledStop = () => led(s.n, true); A.chime(rel(FRONT)); A.speak(s.m ? 'tasumina oruta' : 'oruvera humena', { pos: rel(FRONT) }); G.canPress = true;
-      goal('前の表示とカードの字を見比べる', '同じなら、席の横の赤いボタン。違えば押さずに待つ', 'press', LEDM); if (s.x) break;
-      if (s.m && knows()) { G.pity = true; mina.userData.twitch = 0; goal('エレナの家の停留所だ', '赤いボタンを押せば、降ろしてあげられる。待てば、通りすぎる', 'press', LEDM); sub(save.keep.includes(0) ? '学生証にあった字だ。あの子の、うちの前。' : 'メモにあった字だ。あの子の、うちの前。', 4.2); } G.real = !!s.r; await until(() => pressed, s.m ? 17 : 14); G.canPress = false; G.pity = false; if (!pressed && s.m && knows()) { // 通りすぎる。停留所で母親が待っている
-        G.left = true; const st = W.addProp(W.busStop({ name: 'TASMIN', lit: true }), -46); mother.visible = true; mother.position.set(3.5, -0.46, 0.4); mother.rotation.y = -Math.PI / 2; st.add(mother); world.target = 4.5; goal(''); sub('停留所に、誰か立ってる。……お母さんだ。', 4); await until(() => st.position.z > 1); A.groan(rel(mina.position)); A.speak('mama', { pitch: 240, rate: 0.55, radio: false, g: 0.6, pos: rel(mina.position) }); await until(() => st.position.z > 14); world.target = 9; scene.add(mother); mother.visible = false; await say('……ごめん。'); G.fast = 1.4; continue; }
+      goal('前の表示とカードの字を見比べる', '同じなら席の横の赤いボタン。違えば押さずに待つ', 'press', LEDM); if (s.x) break;
+      if (s.m && knows()) { G.pity = true; mina.userData.twitch = 0; goal('エレナの家の停留所だ', '赤いボタンを押せば降ろしてあげられる。待てば通りすぎる', 'press', LEDM); sub(save.keep.includes(0) ? '学生証にあった字だ。あの子の家の前。' : 'メモにあった字だ。あの子の家の前。', 4.2); } G.real = !!s.r; await until(() => pressed, s.m ? 17 : 14); G.canPress = false; G.pity = false; if (!pressed && s.m && knows()) { // 通りすぎる。停留所で母親が待っている
+        G.left = true; const st = W.addProp(W.busStop({ name: 'TASMIN', lit: true }), -46); mother.visible = true; mother.position.set(3.5, -0.46, 0.4); mother.rotation.y = -Math.PI / 2; st.add(mother); world.target = 4.5; goal(''); sub('停留所に誰か立ってる。エレナのお母さんだ。', 4); await until(() => st.position.z > 1); A.groan(rel(mina.position)); A.speak('mama', { pitch: 240, rate: 0.55, radio: false, g: 0.6, pos: rel(mina.position) }); await until(() => st.position.z > 14); world.target = 9; scene.add(mother); mother.visible = false; await say('……ごめん。'); G.fast = 1.4; continue; }
       if (!pressed) { A.hush(1.6, 0); G.light = 0; await sleep(0.9); mina.position.z = Math.max(P.z + 1.5, mina.position.z - 0.9); G.light = 1; A.boom(0.4); await sleep(0.6); continue; }
       sub('つぎ、とまります', 2.6); let prop = W.addProp(s.f ? W.hotel({ name: s.n }) : W.busStop({ name: s.n.replace('~', ''), lit: true }), -44); W.stopIn(s.f ? 44 - 4.4 + 4.4 : 41); await until(() => world.remaining === null); A.hiss(rel(FRONT)); doors.front.target = 1;
       let out = false; const a = tact({ pos: V(1.15, 1.2, -4.45), r: 0.4, max: 1.9, label: '降りる', on: () => !out && !freeing, fn: () => (out = true) }); let freeing = !!s.m;
       if (s.m) { // エレナの停留所
         G.chase = false; goal(''); G.card = false; G.dread = 0.25; world.streetHold = true;
-        const stp = [...world.props].find((q) => q === prop), wx = 3.5, wz = -4.9 - stp.position.z; mother.visible = true; mother.rotation.set(0, -Math.PI / 2, 0); mother.position.set(wx, -0.46, wz - 0.25); stp.add(mother); await say('扉、開いたよ。……あなたの停留所。', 3);
+        const stp = [...world.props].find((q) => q === prop), wx = 3.5, wz = -4.9 - stp.position.z; mother.visible = true; mother.rotation.set(0, -Math.PI / 2, 0); mother.position.set(wx, -0.46, wz - 0.25); stp.add(mother); await say('扉が開いたよ。あなたの停留所。', 3);
         // 狭い通路を、すぐ横を通って降りていく
         bars(true); G.skip = false; A.hush(16, 0.12); let mz = Math.max(mina.position.z, eye.z + 1.1); const z0 = mz, side = eye.z, k = V(0.72, 1.42, clamp(side, -2.4, 0.4)), e0 = eye.clone(); mina.rotation.y = Math.PI; let last = mz, stepD = 0;
         await shot(10.5, (u, t, dt) => { const pz = THREE.MathUtils.lerp(z0, -4.35, W.smooth(0.06, 1, u)), near = Math.exp(-(((pz - k.z) / 0.5) ** 2)); const d = Math.max(0, last - pz); last = pz; mina.position.set(-0.08, 0, pz); stride(mina, d, 'stalk'); stepD += d; if (stepD > 0.45) { stepD = 0; A.step(rel(mina.position), true, 0.4); } const hr = mina.userData.head.rotation; if (near > 0.25) lookAtMe(mina, 3, dt); else { hr.y += (0 - hr.y) * dt * 2; hr.x += (0.18 - hr.x) * dt * 2; } hr.z += ((1 - u) * 0.3 - hr.z) * dt; camAt(lerpV(e0, k, Math.min(1, u * 5)).add(hand(0.8)), V(-0.08, 1.75 - u * 0.25, pz)); });
         // 段を降りると、もとの背丈に戻っている
         G.light = 0.12; A.click(); await sleep(0.9); mina.visible = false; minaReal.visible = true; minaReal.position.set(2.2, -0.46, -4.45); world.fill = 3; G.dread = 0.05; minaReal.rotation.y = Math.PI / 2; minaReal.userData.mode = 'idle'; let rx = 2.5; G.light = 0.75;
-        await shot(11.5, (u, t) => { const x = 2.2 + 0.85 * W.smooth(0.08, 0.36, u), d = x - rx; rx = x; if (d > 0.0004) stride(minaReal, d); else minaReal.userData.mode = 'idle'; minaReal.position.x = x; const turn = W.smooth(0.55, 0.72, u); minaReal.rotation.y = Math.PI / 2 + 0.55 * W.smooth(0.3, 0.42, u) - (Math.PI + 0.3) * turn; if (u > 0.4 && u < 0.55) mother.rotation.y += (-Math.PI / 2 + 0.55 - mother.rotation.y) * 0.05; if (u > 0.62) lookAtMe(minaReal, 2.4, 1 / 60); camAt(lerpV(V(0.55, 1.52, -4.4), V(1.0, 1.45, -4.45), W.smooth(0, 1, u)).add(hand(0.7)), V(3.2, 1.0, -4.72)); if (t > 8 * 0.94 && !G.said) { G.said = 1; sub('行方不明の貼り紙と、同じ顔だ。', 1.4); } if (t > 9 && G.said === 1) { G.said = 2; A.speak('hvalena sovu', { pitch: 215, radio: false, g: 0.4, pos: [1, -0.1, -1.4] }); sub('（言葉はわからないけど、お礼を言われた気がした）', 3.4); } });
+        await shot(11.5, (u, t) => { const x = 2.2 + 0.85 * W.smooth(0.08, 0.36, u), d = x - rx; rx = x; if (d > 0.0004) stride(minaReal, d); else minaReal.userData.mode = 'idle'; minaReal.position.x = x; const turn = W.smooth(0.55, 0.72, u); minaReal.rotation.y = Math.PI / 2 + 0.55 * W.smooth(0.3, 0.42, u) - (Math.PI + 0.3) * turn; if (u > 0.4 && u < 0.55) mother.rotation.y += (-Math.PI / 2 + 0.55 - mother.rotation.y) * 0.05; if (u > 0.62) lookAtMe(minaReal, 2.4, 1 / 60); camAt(lerpV(V(0.55, 1.52, -4.4), V(1.0, 1.45, -4.45), W.smooth(0, 1, u)).add(hand(0.7)), V(3.2, 1.0, -4.72)); if (t > 8 * 0.94 && !G.said) { G.said = 1; sub('行方不明の貼り紙と同じ顔だ。', 1.4); } if (t > 9 && G.said === 1) { G.said = 2; A.speak('hvalena sovu', { pitch: 215, radio: false, g: 0.4, pos: [1, -0.1, -1.4] }); sub('（言葉はわからないけどお礼を言われた気がした）', 3.4); } });
         G.said = 0; G.cine = null; bars(false); doors.front.target = 0; A.hiss(rel(FRONT)); await sleep(1.4); { const zz = minaReal.position.z; stp.attach(minaReal); } freed = true; world.fill = 0; world.streetHold = false; G.light = 1; G.dread = 0.05; W.glassU.hands.value = 0; W.glassU.mist.value = 0.05; world.mode = 'dawn'; world.target = 9; acts.delete(a); G.card = true; await sleep(5); await say('明るくなってきた。'); scene.add(mother, minaReal); mother.visible = minaReal.visible = false; continue;
       }
       goal('前の扉から降りる', '', 'exit', EXIT); if (await until(() => out, 14)) { G.chase = false; G.fadeTo = 1; await sleep(1.8); if (s.f) await fakeHotel(); else await leave(freed); ending(s.f ? 'B' : freed ? 'D' : 'A'); return; }
       acts.delete(a); doors.front.target = 0; A.hiss(rel(FRONT)); world.target = 9; sub('扉が閉まった。', 2); await sleep(3); mina.position.z = Math.max(P.z + 1.4, mina.position.z - 0.8);
     }
-    G.canPress = false; G.chase = false; await say('今の、私が降りるバス停だった。'); A.powerDown(); await becomeStanding(); ending('C');
+    G.canPress = false; G.chase = false; await say('今のが私の降りるバス停だった。'); A.powerDown(); await becomeStanding(); ending('C');
   } },
 ];
 
@@ -557,7 +559,7 @@ function place3(dt) {
   { const bf = R.baseFov() - fx.dread.value * 7 - (G.canPress && !G.phoneUp && angle(LEDP) < 0.24 ? 30 : 0); if (Math.abs(cam.fov - bf) > 0.02) { cam.fov += (bf - cam.fov) * Math.min(1, dt * (G.canPress ? 5 : 1.5)); cam.updateProjectionMatrix(); } cam.position.y += Math.sin(G.t * (1.3 + fx.dread.value * 1.6)) * (0.003 + fx.dread.value * 0.004); }
   cam.updateMatrixWorld(); eye.copy(cam.position); cam.getWorldDirection(dir); G.shake = Math.max(0, G.shake - dt * (G.state === 'dead' ? 0.3 : 0.9));
 }
-const IDLE = { read: 'まず、あの文字を訳さないと。', sit: '座ったほうがよさそう。', hold: '扉、閉めないと。', count: 'スマホで一人ずつ見てみよう。', back: 'いちばん後ろの席、写してみよう。', walk: '目印のところへ行ってみよう。', look: '窓の外、見てみよう。', exit: '降りないと。' };
+const IDLE = { read: 'まずあの文字を訳さないと。', sit: '座ったほうがよさそう。', hold: '扉を閉めないと。', count: 'スマホで一人ずつ見てみよう。', back: 'いちばん後ろの席を写してみよう。', walk: '目印のところへ行ってみよう。', look: '窓の外を見てみよう。', exit: '降りないと。' };
 function interact(dt) {
   if (G.need && IDLE[G.need] && !G.cine && !$('sub').textContent && G.t - G.goalT > 28) { G.goalT = G.t; sub(IDLE[G.need], 3); }
   if (G.cine) { $('prompt').hidden = true; $('dot').className = ''; $('keys').hidden = !G.inIntro || G.t < 2; if (G.inIntro) { const t = isTouch ? '画面をタップで飛ばす' : '<kbd>E</kbd>飛ばす'; if ($('keys').dataset.h !== t) { $('keys').dataset.h = t; $('keys').innerHTML = t; } } if (G.inIntro && G.t - (G.introT ?? G.t) > 0.5 && keys.act) G.skip = true; G.introT ??= G.t; return; } G.introT = undefined;
@@ -589,7 +591,7 @@ function actors(dt) {
     G.gaze = clamp(G.gaze + (staring ? dt : -dt * 0.45), 0, 9); if (staring && G.gaze > 0.8 && Math.floor(G.gaze * 2) !== Math.floor((G.gaze - dt) * 2)) A.speak('mitsuketa', { whisper: true, g: 0.3 + G.gaze * 0.3, rate: 0.09, pos: [1, 0, -0.4] }); if (G.gaze > 2.7) kill('窓の外の人に見つかった', '路線図は窓より上にある。窓の外の人の顔を見続けない。'); }
   { const a = Math.sin(G.t * 0.7) * 0.1 + Math.sin(G.t * 1.9) * 0.035; cast.driver.userData.steer = W.wheel.userData.spin.rotation.z = a * Math.min(1, world.speed / 4); }
   if (G.ghostOn) { ghost.position.set(2.5, 0, eye.z + (G.seat && G.seat.x > 0 ? -0.75 : -0.6)); ghost.rotation.y = -Math.PI / 2; if (eye.x < 0) ghost.position.x = -2.5, ghost.rotation.y = Math.PI / 2; lookAtMe(ghost, 5, dt); }
-  if (mina.visible && G.state === 'play') { if (G.chase) { mina.rotation.y = Math.PI; lookAtMe(mina, 8, dt); dn.set(mina.position.x, 1.5, mina.position.z); const seen = angle(dn) < 0.62 && G.lid < 0.5 && G.flick > 0.2; mina.userData.twitch = clamp(1.3 - (mina.position.z - eye.z) * 0.3, 0, 1); if (!seen) { const s = 0.62 * dt * (world.speed < 0.5 ? 0.75 : 1) * (G.pity ? 0 : G.fast || 1); mina.position.z -= s; stride(mina, s, 'stalk'); mina.userData.w = (mina.userData.w || 0) + s; if (mina.userData.w > 0.42) { mina.userData.w = 0; A.step(rel(mina.position), true, 0.75); } } const d = mina.position.z - eye.z; G.dread = clamp(1.05 - d * 0.14, 0.25, 1); mina.userData.head.rotation.z = clamp((3.2 - d) * 0.22, 0, 0.5); if (d < 2.4 && G.t > (G.brT ?? 0)) { G.brT = G.t + 4.2; A.breath(rel(headPos(mina)), 0.5); } if (d < 0.62) kill('席が空いていた', '後ろに立っている人は、見ている間は動かない。'); } }
+  if (mina.visible && G.state === 'play') { if (G.chase) { mina.rotation.y = Math.PI; lookAtMe(mina, 8, dt); dn.set(mina.position.x, 1.5, mina.position.z); const seen = angle(dn) < 0.62 && G.lid < 0.5 && G.flick > 0.2; mina.userData.twitch = clamp(1.3 - (mina.position.z - eye.z) * 0.3, 0, 1); if (!seen) { const s = 0.62 * dt * (world.speed < 0.5 ? 0.75 : 1) * (G.pity ? 0 : G.fast || 1); mina.position.z -= s; stride(mina, s, 'stalk'); mina.userData.w = (mina.userData.w || 0) + s; if (mina.userData.w > 0.42) { mina.userData.w = 0; A.step(rel(mina.position), true, 0.75); } } const d = mina.position.z - eye.z; G.dread = clamp(1.05 - d * 0.14, 0.25, 1); mina.userData.head.rotation.z = clamp((3.2 - d) * 0.22, 0, 0.5); if (d < 2.4 && G.t > (G.brT ?? 0)) { G.brT = G.t + 4.2; A.breath(rel(headPos(mina)), 0.5); } if (d < 0.62) kill('席が空いていた', '後ろに立っている人は見ている間は動かない。'); } }
   if (colossus.visible) { const h = colossus.userData.t.userData.head; if (colossus.userData.stare) lookAtMe(colossus.userData.t, 2.5, dt); else h.rotation.set(0.25, 0, 0.1); }
   // 霧に光をにじませる光源
   const vp = R.vl.pos, vc = R.vl.col, L = G.lv ?? 1, S = (i, x, y, z, r, g, b, k) => { vp[i].set(x, y, z); vc[i].set(r * k, g * k, b * k); }, haze = G.ext ? 0.3 : G.state === 'title' ? 0.55 : 0.5 + G.dread * 0.05;
@@ -627,12 +629,30 @@ export function tick(dt) {
 }
 let last = 0, slow = 0, frames = 0;
 function frame(t) { requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (window.__bus.stop) return; if (raw > 0 && raw < 0.5) { frames++; if (raw > 0.03) slow++; if (frames > 90) { if (slow > 45 && R.scale > 0.55 && !RETRO) { R.setScale(R.scale * 0.8); if (R.scale < 0.75 && R.Q.vol) R.lowQuality(); } frames = slow = 0; } } meter(raw); tick(clamp(raw, 0, 0.05)); if (!document.hidden) R.draw(scene); }
+/* 動きが重い状態が続いたら、隅に小さく一度だけ知らせる。直し方は、開いた人にだけ見せる */
+let lowN = 0, seenS = 0, told = false, fpsNow = 0;
+function watch(f) {
+  fpsNow = f; if (told || !['title', 'play'].includes(G.state) || !$('pause').hidden) { lowN = 0; return; }
+  if (++seenS < 4) return; lowN = f < 25 ? lowN + 1 : 0; if (lowN < (G.state === 'title' ? 3 : 6)) return;
+  told = true; $('slowP').hidden = $('slowQ').hidden = false; if (G.state === 'play' && !isTouch) { const t = $('slowM'); t.hidden = false; setTimeout(() => t.classList.add('on'), 30); setTimeout(() => t.classList.remove('on'), 9000); setTimeout(() => (t.hidden = true), 10500); }
+}
+$('slowP').onclick = $('slowQ').onclick = () => slowHelp(fpsNow);
+function slowHelp(f) {
+  const ua = navigator.userAgent, soft = soft3D.test(gpu), edge = /Edg\//.test(ua), fox = /Firefox\//.test(ua), chrome = !edge && /Chrome\//.test(ua), url = isTouch ? '' : edge ? 'edge://settings/system' : chrome ? 'chrome://settings/system' : '';
+  const d = $('slow'), L = isTouch ? ['省電力モードを切る', 'ほかのアプリやタブを閉じる'] : url ? ['下のアドレスをコピーして、新しいタブのアドレス欄に貼る', '「グラフィック アクセラレーションが使用可能な場合は使用する」をオンにする', 'ブラウザを再起動する'] : fox ? ['設定の「一般」から「パフォーマンス」を開く', '「推奨のパフォーマンス設定を使用する」を外し、「ハードウェアアクセラレーション機能を使用する」をオンにする', 'ブラウザを再起動する'] : ['ブラウザの設定で「ハードウェア アクセラレーション」をオンにする', 'ブラウザを再起動する'];
+  $('slowT').textContent = `いま約${f}fpsです。` + (isTouch ? '次のことを試すと、軽くなる場合があります。' : soft ? 'グラフィックボード（GPU）が使われていません。次の設定で軽くなります。' : '次の設定がオフだと重くなります。');
+  $('slowL').innerHTML = L.map((t) => `<li>${t}</li>`).join(''); $('slowU').textContent = url; $('slowU').hidden = $('slowC').hidden = !url; $('slowC').textContent = 'アドレスをコピー';
+  $('slowN').textContent = isTouch ? '' : (soft ? 'オンにしても直らないときは、グラフィックボードのドライバーを更新してください。' : 'オンになっているときは、ほかのタブやアプリを閉じ、ブラウザの省エネ機能を切ってみてください。');
+  const close = () => { d.hidden = true; };
+  $('slowC').onclick = async () => { try { await navigator.clipboard.writeText(url); $('slowC').textContent = 'コピーしました'; } catch { const r = document.createRange(); r.selectNodeContents($('slowU')); const q = getSelection(); q.removeAllRanges(); q.addRange(r); $('slowC').textContent = 'Ctrl+C でコピー'; } };
+  $('slowB').onclick = close; d.hidden = false; $('slowB').focus();
+}
 /* 設定画面に、使っている描画装置と実際の速さを出す。重い時の原因がわかるように */
 let mN = 0, mT = 0; const soft3D = /swiftshader|llvmpipe|software|basic render/i, gpu = (() => { try { const g = R.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return ''; } })(), gpuName = gpu.replace(/^ANGLE \((.*)\)$/, '$1').replace(/\s*(Direct3D|\(0x|OpenGL|Metal|vs_|, D3D).*$/i, '').replace(/^[^,]+,\s*/, '').replace(/^ANGLE Metal Renderer: /, '');
-function meter(raw) { if (raw <= 0 || raw > 0.5) return; mN++; mT += raw; if (mT < 1) return; const f = Math.round(mN / mT); mN = mT = 0; $('perf').textContent = soft3D.test(gpu) ? `動作 ${f} fps。グラフィック機能（GPU）が使われていません。ブラウザの設定で「グラフィック アクセラレーション」を入れると軽くなります。` : `動作 ${f} fps${gpuName ? `（${gpuName.slice(0, 60)}）` : ''}`; }
+function meter(raw) { if (raw <= 0 || raw > 2 || document.hidden) return; mN++; mT += raw; if (mT < 1) return; const f = Math.round(mN / mT); mN = mT = 0; watch(f); $('perf').textContent = soft3D.test(gpu) ? `動作 ${f} fps（グラフィックボード未使用）` : `動作 ${f} fps${gpuName ? `（${gpuName.slice(0, 60)}）` : ''}`; }
 window.__bus = { dir, showTalk, message, mother, runner, keepMesh, fakeHotel, becomeStanding, ending, me, H, HAUNT, go, G, P, W, R, keys, tick, startCh, toTitle, mina, cast, until, save, acts, stand, sit, eye };
 W.lights.street.castShadow = !isTouch; R.resize(); W.makeEnv(R.renderer); toTitle();
 { const [r, m, x] = W.batchPlan(); shade(scene, W.bus); gather(scene, r, m, x); window.__cmp = compact([W.bus, ...W.chunks.map((c) => c.g), ...W.traffic], [...W.carGeos, W.vanGeo]); } // 描画命令をまとめる
 // 初めて出る物の準備で画面が止まらないよう、全部を一度だけ描いておく。失敗しても遊べるので先へ進む
 try { const all = [colossus, scare, ghost, runner, minaReal, phone, me, H.set, ...Object.values(cast), ...W.crowdPool], was = all.map((o) => [o, o.visible, o.frustumCulled]), cull = []; scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); for (const o of all) o.visible = true; tick(0.001); for (const o of all) o.visible = true; { let n = 0; const b = $('bNew'), t = setInterval(() => (b.textContent = '準備中' + '…'.repeat(1 + (n++ % 3))), 450); b.textContent = '準備中…'; const t0 = performance.now(); try { await Promise.race([R.warm(scene), new Promise((r) => setTimeout(r, 60000))]); } finally { clearInterval(t); } window.__warm = performance.now() - t0; } { const l = W.lights.street, i = l.intensity; l.intensity = 1; R.draw(scene); l.intensity = i; } R.draw(scene); for (const o of cull) o.frustumCulled = true; for (const [o, v] of was) o.visible = v; phone.visible = scare.visible = false; } catch (e) { console.warn(e); }
-$('bNew').textContent = 'はじめる'; $('bNew').disabled = false; window.__ready = true; if (soft3D.test(gpu)) $('note14').textContent = `グラフィックボードが使われていないため、動きが重くなります。${/Edg\//.test(navigator.userAgent) ? 'edge' : 'chrome'}://settings/system を開き、「グラフィック アクセラレーション」を入れて、ブラウザを再起動してください。`; requestAnimationFrame(frame); 
+$('bNew').textContent = 'はじめる'; $('bNew').disabled = false; window.__ready = true; requestAnimationFrame(frame); 

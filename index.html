@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>つぎ、とまります</title>
-<meta name="description" content="異国の深夜バスを舞台にした一人称3Dホラーゲーム。スマホの翻訳カメラで読めない掲示を訳し、窓の外から車内へ入り込んでくる異変をやり過ごして、正しい停留所で降りる。2000年代の家庭用ゲーム機ふうのレトロな3D画面、全6章、4つの結末。東欧風の架空の街を走る深夜の路線バス。異変探し系のブラウザゲーム。">
+<meta name="description" content="海外旅行の夜、道に迷って乗ったバス。窓の外の異変が、少しずつ車内に入ってくる。ブラウザで遊べる一人称ホラーゲーム。">
+<link rel="canonical" href="https://chogeru.github.io/NextstopHorror/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="つぎ、とまります"><meta property="og:title" content="つぎ、とまります"><meta property="og:description" content="海外旅行の夜、道に迷って乗ったバス。窓の外の異変が、少しずつ車内に入ってくる。ブラウザで遊べる一人称ホラーゲーム。">
+<meta property="og:url" content="https://chogeru.github.io/NextstopHorror/"><meta property="og:locale" content="ja_JP"><meta property="og:image" content="https://chogeru.github.io/NextstopHorror/og.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="夜の停留所に停まる、赤とクリーム色のバス">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="つぎ、とまります"><meta name="twitter:description" content="海外旅行の夜、道に迷って乗ったバス。窓の外の異変が、少しずつ車内に入ってくる。ブラウザで遊べる一人称ホラーゲーム。"><meta name="twitter:image" content="https://chogeru.github.io/NextstopHorror/og.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Kurenaido&family=Noto+Sans+Glagolitic&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +51,7 @@ button:hover,button:focus-visible{opacity:1}button:focus-visible,input:focus-vis
     </div>
     <div id="ends"></div>
     <p id="note14"></p>
+      <button id="slowP" class="mini" hidden>動きが重いときは</button>
   </div>
 </section>
 
@@ -90,6 +95,8 @@ kbd{font:500 13px/1 "Zen Kaku Gothic New",sans-serif;display:inline-block;border
 /* 結末: 低い画面でも最後のボタンまで届く */
 #end{overflow:auto;touch-action:pan-y;justify-content:safe center}
 @media (max-height:620px){#end{padding-top:18px;padding-bottom:18px}#end h2{font-size:22px;margin:0 0 4px}#end p{font-size:15px;line-height:1.65;margin:4px 0}#end .row{margin-top:6px}}
+button.mini{font:400 12.5px/1.6 'Zen Kaku Gothic New',sans-serif;color:var(--dim);min-height:32px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#fff3}
+#slowM{position:fixed;z-index:6;right:clamp(16px,2.4vw,40px);top:clamp(14px,3.4vh,34px);max-width:min(230px,24vw);font-size:12.5px;line-height:1.7;color:var(--dim);text-align:right;text-shadow:0 0 4px #000;opacity:0;transition:opacity 1.2s;pointer-events:none}#slowM.on{opacity:.75}
 /* 大きな画面で文字が小さくなりすぎないように */
 @media (min-height:1150px) and (min-width:1400px){#goal{font-size:clamp(17px,1.6vh,30px)}#goal span,#prompt{font-size:clamp(14px,1.35vh,25px)}#keys{font-size:clamp(15px,1.45vh,27px)}#sub{font-size:clamp(23px,2.1vh,40px)}#menu button{font-size:clamp(17px,1.7vh,32px)}}
 </style>
@@ -125,10 +132,20 @@ kbd{font:500 13px/1 "Zen Kaku Gothic New",sans-serif;display:inline-block;border
   <label><input id="sMark" type="checkbox">目的地の目印を出す</label>
   <p style="font-size:13px;color:var(--dim);margin:10px 0 0">急に大きな音が鳴る場面があります。イヤホンだと足音の方向がわかります。</p>
   <p id="perf" style="font-size:13px;color:var(--dim);margin:4px 0 0"></p>
+  <button id="slowQ" class="mini" hidden>動きが重いときの直し方</button>
   <p style="font-size:13px;color:var(--dim);margin:4px 0 0">人体モデル: MakeHuman（CC0）</p>
   <div class="row"><button id="bBack" class="main">戻る</button><button id="bRetry" hidden>この章をやり直す</button><button id="bTitle" hidden>タイトルへ</button></div>
 </div></section>
 <section id="note" class="full veil" hidden><div><div id="paper"></div><div class="row"><button id="bNote" class="main">メモを閉じる</button></div></div></section>
+<div id="slowM" hidden>動作が重いようです。Esc の画面に直し方があります。</div>
+<section id="slow" class="full veil" style="z-index:30" hidden><div class="box">
+  <h2>動きが重いとき</h2>
+  <p id="slowT" style="margin:0 0 10px"></p>
+  <ol id="slowL" style="margin:0 0 12px;padding-left:1.5em"></ol>
+  <code id="slowU" style="display:inline-block;padding:6px 12px;background:#fff1;user-select:all;-webkit-user-select:all;font-size:15px"></code>
+  <p id="slowN" style="font-size:13px;color:var(--dim);margin:12px 0 0"></p>
+  <div class="row"><button id="slowB" class="main">閉じる</button><button id="slowC">アドレスをコピー</button></div>
+</div></section>
 <section id="end" class="full" hidden></section>
 
 <script>
@@ -142,6 +159,6 @@ kbd{font:500 13px/1 "Zen Kaku Gothic New",sans-serif;display:inline-block;border
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="v19/boot.js"></script>
+<script type="module" src="v20/boot.js"></script>
 </body>
 </html>
