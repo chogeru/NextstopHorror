@@ -103,8 +103,20 @@ const ui = canvasTex(576, 1024, () => {}); let uiKey = '';
 /* 翻訳カメラの画面。枠を見つける → 文字を読み取る → 訳を元の場所に重ねる */
 const JP = 'のにをはがでとしまかなれらいうえおきくけこさすせたちつてねひふへほみむめもやゆよわん見間降乗席窓夜人';
 let uiT = 0, wasSt = 0; document.fonts.addEventListener?.('loadingdone', () => (uiKey = ''));
-// 一行に収まる所で折る。句読点と閉じ括弧は行の頭に置かない
-const fold = (g, text, W) => { const cut = (s, w) => { const o = []; let l = ''; for (const c of s) { if (l && g.measureText(l + c).width > w && !'。、）」』！？ー…'.includes(c)) { o.push(l); l = ''; } l += c; } o.push(l); return o; }; return text.split('\n').flatMap((s) => { const o = cut(s, W); if (o.length > 1 && o[o.length - 1].length < 4) for (let k = 0.95; k > 0.6; k -= 0.05) { const q = cut(s, W * k); if (q.length > o.length) break; if (q[q.length - 1].length > 3) return q; } return o; }); };
+// 訳文の組み方: 文ごとに行を改め、言葉の途中では折らない。行の長さもなるべくそろえる
+const seg = (() => { try { return new Intl.Segmenter('ja', { granularity: 'word' }); } catch { return null; } })(), foldMemo = new Map();
+const phrases = (s) => { // 読みの切れ目（文節ふう）に分ける
+  const w = seg ? [...seg.segment(s)].map((x) => x.segment) : (s.match(/[一-龥々]+[ぁ-ん]*|[ァ-ヶー]+[ぁ-ん]*|[ぁ-ん]+|[A-Za-z0-9]+|./gs) || []), o = []; let open = false;
+  for (const t of w) { const last = o[o.length - 1] || '', glue = o.length && !/[、。？！]$/.test(last) && (/^[ぁ-んー]+$/.test(t) && !/^(ください|ほか|すべて|いちばん|とても|よく|もう|まだ|ここ|そこ|その|この|あなた)$/.test(t) || /^[、。，．？！）」』…：]/.test(t) || open || /[（「『]$/.test(last) || (/^[人回分時日月階番個つ枚目]$/.test(t) && /[0-9一二三四五六七八九十]$/.test(last)) || (/^[ァ-ヶー]+$/.test(t) && /[ァ-ヶー]$/.test(last)) || (/^[0-9]+$/.test(last) && /^[月日時分番]/.test(t))); if (glue) o[o.length - 1] += t; else o.push(t); if (/[（「『]/.test(t)) open = true; if (/[）」』]/.test(t)) open = false; }
+  return o; };
+const fold = (g, text, W) => { const key = g.font + W + text; if (foldMemo.has(key)) return foldMemo.get(key); if (foldMemo.size > 200) foldMemo.clear();
+  if (text.includes('\n\n')) { const o = text.split('\n\n').flatMap((q) => q.split('\n').map((t, i) => ({ t, first: i === 0 }))); o.wide = Math.max(...o.map((l) => g.measureText(l.t).width)) > W; return o; } // 改行を手で決めてある文
+  const paras = text.replace(/、\n/g, '、').split('\n').flatMap((l) => l.split(/(?<=[。？！])(?=[^）」』])/)).map((l) => l.trim()).filter(Boolean), out = [];
+  for (const q of paras) { const u = [], mw = (t) => g.measureText(t).width; for (let f of phrases(q)) { while (mw(f) > W) { let n = f.length; while (n > 1 && mw(f.slice(0, n)) > W) n--; u.push(f.slice(0, n)); f = f.slice(n); } if (f) u.push(f); }
+    const n = u.length, best = Array(n + 1).fill(1e9), at = Array(n + 1).fill(0); best[n] = 0; let few = 0, w0 = 0; for (const f of u) { if (w0 + mw(f) > W + 1) { few++; w0 = 0; } w0 += mw(f); } few++;
+    const goal = Math.min(W, (mw(q) / few) * 1.12); for (let a = n - 1; a >= 0; a--) { let l = ''; for (let b = a; b < n; b++) { l += u[b]; const wd = mw(l); if (wd > W + 1 && b > a) break; const last = b === n - 1, d = (goal - wd) / W, c = (last && wd < goal ? d * d * 0.5 : d * d) + 0.35 - (/、$/.test(l) && !last ? 0.06 : 0) + (last && l.length < 4 && a > 0 ? 0.4 : 0) + best[b + 1]; if (c < best[a]) { best[a] = c; at[a] = b + 1; } } }
+    for (let a = 0; a < n; a = at[a]) out.push({ t: u.slice(a, at[a]).join(''), first: a === 0 }); }
+  foldMemo.set(key, out); return out; };
 export function phoneUI(bat, st, prog, text = '', hint = '') {
   const time = fx.time.value; if (st !== wasSt) { uiT = time; wasSt = st; } const el = time - uiT, k = `${Math.ceil(bat)}|${st}|${st === 1 ? Math.floor(time * 24) : st === 2 ? Math.min(12, Math.floor(el * 20)) + text : Math.floor(time * 3) + hint}`; if (k === uiKey) return; uiKey = k;
   ui.redraw((g, w, h) => {
@@ -125,8 +137,8 @@ export function phoneUI(bat, st, prog, text = '', hint = '') {
       g.fillStyle = 'rgba(6,8,10,.75)'; rr(w / 2 - 122, h - 128, 244, 44, 8); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `500 21px ${F}`; g.fillText(`${prog < 0.55 ? '読み取り中' : '翻訳中'}  ${Math.round(prog * 100)}%`, w / 2, h - 102); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(w / 2 - 104, h - 93, 208, 4); g.fillStyle = '#e8b04a'; g.fillRect(w / 2 - 104, h - 93, 208 * prog, 4);
     }
     if (st === 2) { // 訳は画面いっぱいの紙面に。長い文は字を少し小さくして、最後まで入れる
-      const e = Math.min(1, el * 2.4), top = 76, room = h - 84 - top; let fs = 27, L; for (; fs > 15; fs--) { g.font = `700 ${fs}px ${F}`; L = fold(g, text, w - 38); if (L.length * fs * 1.42 + 26 <= room) break; }
-      const lh = fs * 1.42, bh = L.length * lh + 26, y0 = top + (room - bh) / 2; g.globalAlpha = e; g.fillStyle = 'rgba(6,8,10,.45)'; g.fillRect(0, 66, w, h - 140); g.fillStyle = 'rgba(190,186,174,.98)'; rr(7, y0, w - 14, bh, 6); g.fill(); g.fillStyle = '#050607'; g.textAlign = 'left'; L.forEach((l, i) => g.fillText(l, 18, y0 + 13 + lh * (i + 0.76))); g.globalAlpha = 1; }
+      const e = Math.min(1, el * 2.4), top = 76, room = h - 84 - top; let fs = 27, L; for (; fs > 15; fs--) { g.font = `700 ${fs}px ${F}`; L = fold(g, text, w - 38); L.h = L.length * fs * 1.4 + (L.filter((l) => l.first).length - 1) * fs * 0.5 + 28; if (L.h <= room && !L.wide) break; }
+      const lh = fs * 1.4, bh = L.h, y0 = top + (room - bh) / 2; g.globalAlpha = e; g.fillStyle = 'rgba(6,8,10,.45)'; g.fillRect(0, 66, w, h - 140); g.fillStyle = 'rgba(190,186,174,.98)'; rr(7, y0, w - 14, bh, 6); g.fill(); g.fillStyle = '#050607'; g.textAlign = 'left'; { let yy = y0 + 14; L.forEach((l, i) => { if (l.first && i) yy += fs * 0.5; g.fillText(l.t, 18, yy + lh * 0.76); yy += lh; }); } g.globalAlpha = 1; }
   });
 }
 /* 床・路面の映り込み。面の下に鏡のカメラを置いて、半分の解像度で一度描く */

@@ -68,7 +68,7 @@ function aim(p, r, max) { tmp.copy(p).sub(eye); const d = tmp.length(); if (d > 
 const angle = (p) => { tmp.copy(p).sub(eye); return Math.acos(clamp(tmp.dot(dir) / tmp.length(), -1, 1)); };
 reads.add({ id: 'board', pos: V(-0.74, 1.55, -4.11), r: 0.36, max: 7, text: () => G.boardT, ver: () => G.boardV });
 reads.add({ id: 'map', pos: V(1.2, 2.04, -2.2), r: 0.55, max: 5, text: () => G.mapT, ver: () => G.mapT });
-reads.add({ id: 'miss', pos: W.missingPos, r: 0.17, max: 4.5, text: () => 'さがしています\nエレナ・マルシェク（21）　ブローナ市の学生\n11月9日の深夜、44番のバスに乗ったのを最後に帰っていません。', ver: () => 'miss' });
+reads.add({ id: 'miss', pos: W.missingPos, r: 0.17, max: 4.5, text: () => 'さがしています\n\nエレナ・マルシェク（21）\nブローナ市の学生\n\n11月9日の深夜、\n44番のバスに乗ったのを\n最後に帰っていません。', ver: () => 'miss' });
 reads.add({ id: 'led', pos: V(0.42, 2.12, -3.62), r: 0.45, max: 9, text: () => G.ledT, ver: () => G.ledT });
 const didRead = (id) => G.read[id] !== undefined && G.read[id] === (id === 'board' ? G.boardV : id === 'map' ? G.mapT : id === 'miss' ? 'miss' : G.ledT);
 for (const s of seats) act({ pos: V(s.x, 0.62, s.z), r: 0.2, max: 1.75, label: '座る', on: () => !G.seat && !s.who && !G.noSit && !W.scene.userData.note?.at(s), fn: () => sit(s) });
@@ -346,7 +346,7 @@ function base(o = {}) {
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 const temp = new Set(), tact = (o) => { temp.add(o); return act(o); };
 const crowdSeats = () => { place('old', 2, -1); place('woman', 3, 1); place('student', 7, -1); };
-const MAP0 = '路線図\nテルク ― ブローナ ― 環状 ― 環状\n（夜間は同じ道を回ります）', needBoard = () => until(() => didRead('board'));
+const MAP0 = '路線図\n\nテルク ― ブローナ\n― 環状 ― 環状\n\n夜間は同じ道を\n回ります', needBoard = () => until(() => didRead('board'));
 let passes = 0;
 function loopShop(near, face) {
   const g = new THREE.Group(), t = W.canvasTex(512, 160, (c) => { c.strokeStyle = c.fillStyle = '#fff'; glyphs(c, 'HUMEN', 256, 128, 100, { align: 'center' }); }), m = new THREE.MeshBasicMaterial({ map: t, transparent: true }); m.color.setRGB(1.7, 0.2, 0.16);
@@ -374,7 +374,7 @@ async function wetRider() {
 const CH = [
   { name: '一　車窓', async run() {
     base({ bat: 41 }); if (G.playIntro) { G.playIntro = false; await intro(); P.pitch = 0; doors.front.open = 1; } W.redressAll('city'); crowdSeats(); P.x = 0.1; P.z = -2.1; P.yaw = 0.05; led('BRONA'); G.ledT = 'つぎは　ブローナ'; G.mapT = MAP0;
-    board('NORTU HUMENA/ORELTI KANTO/BIRESA TOMU/SELK', '夜間循環　N44系統\n降りるときは、停留所の手前でボタンを押してください。\nお立ちのお客様は、手すりにおつかまりください。');
+    board('NORTU HUMENA/ORELTI KANTO/BIRESA TOMU/SELK', '夜間循環　N44系統\n\n降りるときは\n停留所の手前で\nボタンを押してください。\n\nお立ちのお客様は\n手すりに\nおつかまりください。');
     world.speed = 0; world.target = 0; doors.front.open = 1; await sleep(0.6); A.hiss(rel(FRONT)); doors.front.target = 0; await sleep(1.2); world.target = 9;
     chapterCard('一　車窓').catch(() => {}); await sleep(2.2);
     await say('乗っちゃったけど、ホテルの近く通るかな。'); await say('雨の中を歩くよりはいいか。');
@@ -389,19 +389,19 @@ const CH = [
       if (passes === 3) await wetRider();
       await sleep(2.5);
     }
-    G.watch = G.at = null; A.ding(rel(FRONT)); board('VESTI OMU/NELA TIRKA/SOVU ENTAL/HUM HUM', '窓の外の人と目を合わせないでください。\nむこうもこちらを見つけます。', true); goal('掲示板の文字が変わった。もう一度翻訳する', '', 'read', BOARD); await needBoard(); await sleep(2.5);
+    G.watch = G.at = null; A.ding(rel(FRONT)); board('VESTI OMU/NELA TIRKA/SOVU ENTAL/HUM HUM', '窓の外の人と目を\n合わせないでください。\n\nむこうもこちらを\n見つけます。', true); goal('掲示板の文字が変わった。もう一度翻訳する', '', 'read', BOARD); await needBoard(); await sleep(2.5);
   } },
   { name: '二　見ないで', async run() {
-    base({ bat: 36, dread: 0.18, gazeRule: true }); crowdSeats(); W.redressAll('city'); world.mode = 'stare'; world.crowd = 1; P.z = -1; P.yaw = 0; led('HUM'); G.ledT = 'つぎは　環状'; G.mapT = '路線図\n環状 ― 環状 ― 環状 ― 環状\n― 停留所で　待っています';
-    board('VESTI OMU/NELA TIRKA/SOVU ENTAL', '窓の外の人と目を合わせないでください。\nむこうもこちらを見つけます。', true);
+    base({ bat: 36, dread: 0.18, gazeRule: true }); crowdSeats(); W.redressAll('city'); world.mode = 'stare'; world.crowd = 1; P.z = -1; P.yaw = 0; led('HUM'); G.ledT = 'つぎは　環状'; G.mapT = '路線図\n\n環状 ― 環状\n― 環状 ― 環状\n\n停留所で\n待っています';
+    board('VESTI OMU/NELA TIRKA/SOVU ENTAL', '窓の外の人と目を\n合わせないでください。\n\nむこうもこちらを\n見つけます。', true);
     await chapterCard('二　見ないで'); await say('窓の外に人が立ってる。さっきまで誰もいなかったのに。'); await say('みんなバスの中の私を見てる。', 2.8); goal('窓の上の路線図を翻訳する', '窓の外の人の顔を見続けると見つかる', 'read', MAPP);
     await sleep(3); world.crowd = 2; go((async () => { await sleep(9); G.runnerOn = true; runner.userData.n = 0; runner.position.set(3.9, -0.46, W.lampU.lPh.value - 12 * Math.round((W.lampU.lPh.value - eye.z + 26) / 12) + 1.8); runner.visible = true; await sleep(6); await say('……外のあの人、さっきも立ってた。'); await sleep(5); await say('だんだんバスに近づいてきてない？'); })());
     await until(() => didRead('map')); W.mirrorLook(1); await sleep(1); await say('環状しか書いてない。どこで降りればいいの。'); goal('次の停留所まで待つ', '窓の外の人の顔を見ない。床や反対側を見る'); world.crowd = 3; world.mode = 'flip'; G.dread = 0.4;
     await sleep(7); A.squeak([1.2, 0, 0]); await sleep(4); await say('外の景色が上下逆になってない？', 3); await sleep(7); runner.visible = false; A.thud([0, 1.6, 0.6], 0.8); G.shake = 0.3; await say('バスの屋根に何か乗った。'); await sleep(3); await flicker(4);
   } },
   { name: '三　停留所', async run() {
-    base({ bat: 31, dread: 0.25 }); crowdSeats(); W.redressAll('flip'); world.mode = 'void'; P.z = -2.4; P.yaw = 0; led('HUM', true); G.ledT = 'つぎ、とまります'; G.mapT = '路線図\n待っています　待っています';
-    board('TIRKA SELOM/NADU VERIM/OSTA KELP/BIRESA', 'この停留所では、だれも乗せないでください。\n扉の横の緑のボタンを押しつづけると、閉まります。\n扉は二つあります。', true);
+    base({ bat: 31, dread: 0.25 }); crowdSeats(); W.redressAll('flip'); world.mode = 'void'; P.z = -2.4; P.yaw = 0; led('HUM', true); G.ledT = 'つぎ、とまります'; G.mapT = '路線図\n\n待っています\n待っています';
+    board('TIRKA SELOM/NADU VERIM/OSTA KELP/BIRESA', 'この停留所では誰も\n乗せないでください。\n\n扉の横の緑のボタンを\n押しつづけると\n閉まります。\n\n扉は二つあります。', true);
     await chapterCard('三　停留所'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('誰も乗せるなってこと？　緑のボタンで扉を閉めればいいんだ。'); await say('誰も降車ボタンを押してないのに停まるの？', 3.2);
     const stop = W.addProp(W.busStop({ people: 7 }), -48); W.stopIn(46.2); goal('前の扉の横へ行く', '着いたら誰も乗ってこないように扉を閉める', 'walk', V(1.16, 1.28, -3.85)); const q = stop.userData.people; world.fill = 2; await until(() => world.speed === 0 && world.remaining === null); await sleep(0.8); await say('外で待ってる人が私の服を着てる。ホテルに置いてきたスーツケースまで。', 3);
     for (const [k, time] of [['front', 13], ['mid', 12]]) {
@@ -415,7 +415,7 @@ const CH = [
   } },
   { name: '四　頭数', async run() {
     base({ bat: 25, dread: 0.3 }); W.redressAll('void'); world.mode = 'deep'; W.glassU.hands.value = 0.7; W.glassU.mist.value = 0.4; P.z = 0; P.yaw = 0; led('HUM'); G.ledT = 'ご乗車　ありがとうございます'; let miss = 0;
-    await chapterCard('四　頭数'); board('KANTO SOREL/TRES NOMA/OSTA KELP VI/BIRESA SELK', '本日の乗客は、あなたのほかに三人です。\n四人いたら、カメラに写らない一人をさがし、\nその席の横の赤いボタンで、降ろしてください。\n三人のときは、押さないでください。', true);
+    await chapterCard('四　頭数'); board('KANTO SOREL/TRES NOMA/OSTA KELP VI/BIRESA SELK', '本日の乗客は\nあなたのほかに三人です。\n\n四人いたら\nカメラに写らない一人を\nさがし、席の横の\n赤いボタンで\n降ろしてください。\n\n三人のときは\n押さないでください。', true);
     const mix = (l) => l.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]), full = ['old', 'woman', 'student', 'extra'];
     for (let r = 0; r < 3; r++) {
       const same = r === 2, odd = same ? null : r ? pick(['old', 'woman', 'extra']) : 'extra', spots = mix([[1, -1], [3, -1], [5, -1], [7, -1], [1, 1], [3, 1], [5, 1]]), cs = {}; for (const k of full) { W.setLayer(cast[k], 0); remove(k); }
@@ -436,7 +436,7 @@ const CH = [
   { name: '五　消灯', async run() {
     base({ bat: 17, dread: 0.4 }); world.mode = 'void'; W.redressAll('void'); W.glassU.hands.value = 0.6; W.glassU.mist.value = 0.5; P.z = -1; P.yaw = 0; led(''); G.ledT = ''; crowdSeats(); G.headsOnMe = 0.6;
     W.mirrorLook(3);
-    board('SOVU NERATI/LUMA OSTEK/VEST ORIM/HUM TASK NEI', 'まもなく消灯します。座って、目を閉じてください。\n鐘が二つ鳴るまで、開けないでください。\nお客様の国の言葉が聞こえても、それは当社の放送ではありません。', true);
+    board('SOVU NERATI/LUMA OSTEK/VEST ORIM/HUM TASK NEI', 'まもなく消灯します。\n\n座って\n目を閉じてください。\n\n鐘が二つ鳴るまで\n開けないでください。\n\nお客様の国の言葉が\n聞こえても、それは\n当社の放送では\nありません。', true);
     await chapterCard('五　消灯'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard(); goal(''); await say('座って、鐘が二つ鳴るまで目を閉じてればいいのね。'); goal('近くの席に座る', '', 'sit', freeSeat(false)); await until(() => G.seat); G.lockMove = true; goal('目を閉じる', '鐘が二つ続けて鳴るまで離さない', 'eyes'); await sleep(2.5); await flicker(4); A.powerDown(); G.light = 0; world.target = 3;
     if (!(await until(() => G.lid > 0.95, 6))) { kill('目が合った', '電気が消えたらすぐに目を閉じる。'); return; }
     goal(''); for (const k of ['old', 'woman', 'student']) remove(k); let ok = false, from = 5.4, safe = 0; const z = G.seat.z, x = G.seat.x, at = { z: from };
@@ -452,7 +452,7 @@ const CH = [
   } },
   { name: '六　つぎ、とまります', async run() {
     base({ bat: 9, dread: 0.4, noSit: true, hasCard: true }); world.mode = 'deep'; W.redressAll('deep'); W.glassU.hands.value = 0.5; W.glassU.mist.value = 0.25; P.z = -1.2; P.yaw = 0; led('');
-    board('ORELTI KANTO/VI SOLA NOMA/KARDU EST/BIRESA TOMU', 'お降りの停留所でだけ、ボタンを押してください。\n名前はカードの文字と、よくお確かめください。\n似た名前の停留所には、似たものがあります。', true); await chapterCard('六　つぎ、とまります'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard();
+    board('ORELTI KANTO/VI SOLA NOMA/KARDU EST/BIRESA TOMU', 'お降りの停留所でだけ\nボタンを押してください。\n\n名前はカードの文字と\nよくお確かめください。\n\n似た名前の停留所には\n似たものがあります。', true); await chapterCard('六　つぎ、とまります'); goal('掲示板を翻訳する', '', 'read', BOARD); await needBoard();
     G.card = true; await say('そうだ、ホテルのカード。同じ字のバス停で降りればいいんだ。');
     mina.visible = true; mina.position.set(0, 0, 4.1); mina.rotation.y = Math.PI; G.chase = true; G.dread = 0.6; A.sting(0.16); G.shake = 0.25; await say('後ろに立ってる人は、見てないと近づいてくる。', 3.2);
     const near = ['OR~VELA', 'ORVLEA', 'OVRELA', 'ORVEIA', 'ORVELLA'].map((n) => [Math.random(), n]).sort((p, q) => p[0] - q[0]).map(([, n]) => ({ n, f: 1 })), tail = [near[1], { n: 'ORVELA', r: 1 }]; if (Math.random() < 0.5) tail.reverse(); if (tail[0].r) tail.push(near[2]);
