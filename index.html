@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>つぎ、とまります</title>
+<meta name="description" content="異国の深夜バスを舞台にした一人称3Dホラーゲーム。スマホの翻訳カメラで読めない掲示を訳し、窓の外から車内へ入り込んでくる異変をやり過ごして、正しい停留所で降りる。2000年代の家庭用ゲーム機ふうのレトロな3D画面、全6章、4つの結末。東欧風の架空の街を走る深夜の路線バス。異変探し系のブラウザゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Kurenaido&family=Noto+Sans+Glagolitic&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#ece9e2;--dim:#a19d98;--m:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:15px/1.8 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;min-height:44px;text-align:left;opacity:.72;transition:opacity .2s}
+button:hover,button:focus-visible{opacity:1}button:focus-visible,input:focus-visible{outline:1px solid #fff8;outline-offset:6px}button:disabled{opacity:.4}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.full{position:fixed;inset:0;display:flex;z-index:20}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="夜のバスの車内"></canvas>
+
+<style>
+#title{background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 46%),linear-gradient(0deg,rgba(0,0,0,.6),transparent 34%)}
+#logo{position:absolute;left:clamp(20px,6.5vw,120px);top:7vh;display:flex;flex-direction:row-reverse;gap:.1em;margin:0;color:#ece7dc;font:600 clamp(40px,min(12.6vh,13vw),148px)/1 var(--m);filter:url(#rough);opacity:var(--lv,1)}
+#logo span{writing-mode:vertical-rl;letter-spacing:.02em;animation:tin 3.2s both cubic-bezier(.2,.6,.2,1)}
+#logo span:nth-child(2){margin-top:1.55em;animation-delay:.9s}
+#logo canvas{position:absolute;right:-.42em;top:.1em;height:3.1em;width:.31em;opacity:.55;animation:tin 3s 2s both}
+@keyframes tin{from{opacity:0;filter:blur(9px)}}
+#side{position:absolute;right:clamp(20px,5vw,84px);bottom:clamp(22px,6.5vh,60px);text-align:right;max-width:min(24em,64vw);animation:tin 1.6s 2.2s both}
+.menu{display:flex;flex-direction:column;align-items:flex-end;font:500 clamp(18px,2.7vh,25px)/1.4 var(--m);letter-spacing:.1em}
+.menu button{position:relative;text-align:right}.menu button::before{content:'';position:absolute;right:0;bottom:7px;height:1px;width:0;background:#fff;transition:width .35s}.menu button:hover::before,.menu button:focus-visible::before{width:100%}
+#ends,#note14{font-size:13px;color:var(--dim);margin:12px 0 0;line-height:1.7}
+@media(max-width:700px){#logo{top:9vh}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".055 .07" numOctaves="3" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".28 .4" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.85"/><feComposite in="d" operator="in"/></filter></svg>
+<section id="title" class="full">
+  <h1 id="logo" aria-label="つぎ、とまります"><span aria-hidden="true">つぎ、</span><span aria-hidden="true">とまります</span><canvas id="logoG" width="44" height="440"></canvas></h1>
+  <div id="side">
+    <div class="menu">
+      <button id="bNew" class="main" disabled>読み込み中</button>
+      <button id="bCont" hidden>つづきから</button>
+      <button id="bHow">操作と設定</button>
+    </div>
+    <div id="ends"></div>
+    <p id="note14"></p>
+  </div>
+</section>
+
+<style>
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height 1.2s ease}body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{height:11vh}.cine #dot,.cine #goal{opacity:0}.cine #keys{position:fixed;right:3vw;bottom:3.6vh;opacity:.7}.cine #low{bottom:13%;transform:translateX(-50%)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;text-shadow:0 0 3px #000,0 1px 8px #000c}
+#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#fff8}
+#dot.on{background:#fff}
+#ring{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;opacity:0;-webkit-mask:radial-gradient(closest-side,transparent 90%,#000 92%);mask:radial-gradient(closest-side,transparent 90%,#000 92%)}
+#prompt{position:absolute;left:calc(50% + 20px);top:calc(50% + 8px);white-space:nowrap;font-size:14px}
+#goal{position:absolute;left:clamp(20px,3.4vw,52px);top:clamp(18px,4.6vh,48px);max-width:min(28em,70vw);font-size:17px;line-height:1.75;transition:opacity 1.2s}
+#goal span{display:block;color:#d2cec6;font-size:14px}#goal.new{animation:in 1.1s ease}@keyframes in{from{opacity:0;transform:translateX(-10px)}}
+#mark{position:absolute;left:0;top:0;width:0;height:0}#mark i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#0006;box-shadow:0 0 0 1.5px #000a,0 0 10px #000;animation:pu 1.8s ease-in-out infinite}
+#mark i::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}#mark span{position:absolute;left:18px;top:-12px;font-size:14px;white-space:nowrap}
+#mark.off i{border:0;box-shadow:none;border-radius:0;animation:none;left:-11px;top:-11px;width:22px;height:22px;filter:drop-shadow(0 0 3px #000)}#mark.off i::after{inset:0;border-radius:0;clip-path:polygon(20% 0,100% 50%,20% 100%,42% 50%)}@keyframes pu{50%{opacity:.45}}
+#keys{font-size:15px}
+kbd{font:500 13px/1 "Zen Kaku Gothic New",sans-serif;display:inline-block;border:1px solid #fffc;border-radius:3px;padding:5px 8px;margin-right:9px;background:#0007}
+#low{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:min(90vw,820px);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#sub{font:500 clamp(16px,2.5vh,23px)/1.7 var(--m)}#sub{min-height:1.7em}
+#card{position:absolute;right:3vw;bottom:9vh;width:min(250px,42vw);background:#d9d4c6;color:#1d1a17;padding:15px 16px 12px;transform:rotate(-1.4deg);box-shadow:0 2px 3px #0008,0 14px 34px #000a;text-shadow:none;font-size:12px;line-height:1.5}
+#card canvas{width:100%;display:block}#card u{display:block;text-decoration:none;border-top:1px solid #1d1a1766;margin:8px 0 5px}#card b{font:400 17px/1.4 "Zen Kurenaido",var(--m);color:#22358c;display:block;transform:rotate(-1.5deg)}
+#place{position:fixed;left:5vw;bottom:14vh;font:500 clamp(14px,2.2vh,19px)/1.9 var(--m);letter-spacing:.08em;opacity:0;transition:opacity 1.4s}#place.on{opacity:1}.touch #place{bottom:auto;top:14vh}
+#chap{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:500 clamp(22px,4vh,36px)/1.6 var(--m);letter-spacing:.2em;opacity:0;transition:opacity 1.2s}
+#chap.on{opacity:1}.chap #goal,.chap #mark,.chap #prompt,.chap #keys,.chap #dot{visibility:hidden}.sheet #hud{visibility:hidden}
+.carded #low{width:min(calc(100vw - 2*(3vw + 275px)),820px)}@media(max-width:1000px){#card{bottom:auto;top:112px;width:min(210px,42vw)}.carded #low{width:90vw}.carded #goal{max-width:calc(100vw - 60px)}}
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#touch button{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:1px solid #fff5;font-size:12px;line-height:1.3;text-align:center;text-shadow:0 0 4px #000}
+#tAct{right:20px;bottom:96px;border-color:#fffb!important}
+#tPhone{right:104px;bottom:60px}#tEye{right:22px;bottom:18px}#tCard{right:104px;bottom:136px}
+#stick{position:absolute;left:26px;bottom:30px;width:112px;height:112px;border-radius:50%;border:1px solid #fff3}
+#stick i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;border:1px solid #fff7}
+#bPause{position:fixed;z-index:7;right:20px;top:14px;font-size:13px;text-shadow:0 0 4px #000}body:not(.touch) #bPause{display:none}
+.touch #low{bottom:218px}.touch #keys{font-size:14px}#touch .need{border-color:#fff;background:#fff3;opacity:1}.touch #card{bottom:auto;top:112px}
+.phone.touch #low{top:auto;bottom:2.5%;width:44vw;gap:4px}
+@media (orientation:portrait){.phone.touch #low{top:7%;bottom:auto;width:90vw}.phone.touch #goal,.phone.touch #card{opacity:0}.touch #goal{font-size:15.5px;max-width:calc(100vw - 90px);line-height:1.6}.touch #goal span{font-size:12.5px;width:calc(100vw - 40px)}.touch #card{top:118px}.touch #prompt{left:50%;top:calc(50% + 18px);transform:translateX(-50%);width:max-content;max-width:84vw;white-space:normal;text-align:center}}
+@media (orientation:portrait) and (max-height:700px){.touch #card{top:92px}.touch #cardA,.touch #card u{display:none}.touch #card b{font-size:14px}}
+@media (orientation:landscape){.touch.carded #low{width:calc(100vw - 2*(3.4vw + 168px))}.touch #card{left:3.4vw;right:auto;top:88px;width:min(150px,22vw);padding:9px 10px 7px;font-size:10px}.touch #card b{font-size:13px}.touch #card u{margin:4px 0 3px}}
+@media (orientation:portrait){.touch #bPause{top:4px}}
+/* 横向きスマホ: 字幕は左右のボタンの間に下ろし、視界の中央を空ける */
+@media (orientation:landscape){.touch #low,.touch.carded #low{bottom:22px;width:calc(100vw - 400px)}.touch.phone #low{bottom:2.5%;width:44vw}.touch.cine #low{bottom:13%;width:86vw}}
+/* 結末: 低い画面でも最後のボタンまで届く */
+#end{overflow:auto;touch-action:pan-y;justify-content:safe center}
+@media (max-height:620px){#end{padding-top:18px;padding-bottom:18px}#end h2{font-size:22px;margin:0 0 4px}#end p{font-size:15px;line-height:1.65;margin:4px 0}#end .row{margin-top:6px}}
+/* 大きな画面で文字が小さくなりすぎないように */
+@media (min-height:1150px) and (min-width:1400px){#goal{font-size:clamp(17px,1.6vh,30px)}#goal span,#prompt{font-size:clamp(14px,1.35vh,25px)}#keys{font-size:clamp(15px,1.45vh,27px)}#sub{font-size:clamp(23px,2.1vh,40px)}#menu button{font-size:clamp(17px,1.7vh,32px)}}
+</style>
+<div id="hud" hidden>
+  <div id="goal"></div><div id="ring"></div><div id="dot"></div><div id="prompt" hidden></div>
+  <div id="card" hidden><canvas id="cardC" width="520" height="130"></canvas><u></u><canvas id="cardA" width="520" height="66"></canvas><b>このバス停で降りる</b></div>
+  <div id="mark" hidden><i></i><span></span></div>
+  <div id="low"><div id="keys" hidden></div><div id="sub" aria-live="polite"></div></div><div id="chap"></div><div id="place">ヴェステリア共和国　ブローナ市東区<br>11月16日　午前2時44分</div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tCard">カード</button><button id="tPhone">カメラ</button><button id="tEye">目を<br>閉じる</button><button id="tAct">調べる</button></div>
+<button id="bPause" hidden>中断</button>
+
+<style>
+.veil{background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:24px;overflow:auto;touch-action:auto}
+.box{width:min(520px,100%);max-height:100%;overflow:auto}
+.box h2{font:500 22px/1.4 var(--m);letter-spacing:.1em;margin:0 0 18px}
+.box dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 26px;margin:0 0 20px;font-size:14px}.box dt{color:var(--dim)}.box dd{margin:0}
+.box label{display:flex;align-items:center;gap:18px;min-height:44px;font-size:14px}.box input[type=range]{flex:1;accent-color:#cfcac0;height:2px}.box input[type=checkbox]{width:18px;height:18px;accent-color:#cfcac0}
+.row{display:flex;flex-wrap:wrap;gap:6px 34px;margin-top:20px;font:500 17px/1.4 var(--m)}
+#paper{background:#d8d2c2;background-image:repeating-linear-gradient(transparent 0 35px,#5a6a8a33 35px 36px);color:#23262f;padding:36px 30px;width:min(440px,100%);white-space:pre-line;transform:rotate(-.8deg);font:400 19px/36px "Zen Kurenaido",var(--m);box-shadow:0 20px 70px #000}
+#paper.talk{background:#14171b;background-image:none;color:#e6e8ea;transform:none;padding:0 16px 18px;width:min(400px,86vw);max-width:100%;word-break:auto-phrase;max-height:72vh;overflow:auto;border-radius:10px;font:400 15.5px/1.6 'Zen Kaku Gothic New',sans-serif;display:flex;flex-direction:column;gap:7px;white-space:normal}#paper.talk h3{position:sticky;top:0;margin:0 -16px 6px;padding:11px 16px;background:#1d2126;font:500 16px/1.4 'Zen Kaku Gothic New',sans-serif;text-align:center}.talk .b{max-width:78%;padding:8px 13px;border-radius:14px;background:#2a2f36;align-self:flex-start}.talk .i,.talk .x{align-self:flex-end;background:#4a6b52}.talk .x{background:none;outline:1px solid #6d7076;color:#a9adb2}.talk .d{align-self:center;background:none;padding:6px 0 0;font-size:12.5px;color:#8f959c}.talk .f{align-self:flex-end;font-size:12px;color:#d98a78}#paper.item{background:none;color:var(--ink);transform:none;box-shadow:none;padding:0;width:min(560px,100%);font:500 17px/1.9 var(--m)}#paper canvas{width:78%;display:block}#paper.item canvas{margin-bottom:14px;max-height:44vh;object-fit:cover}#paper small{font:400 12px/36px "Zen Kaku Gothic New",sans-serif;color:#6d685c}
+#end{background:#000;flex-direction:column;align-items:flex-start;justify-content:center;padding:24px max(24px,16vw);opacity:0;transition:opacity 1.6s}
+#end.on{opacity:1}#end h2{font:500 clamp(26px,4.6vh,42px)/1.4 var(--m);letter-spacing:.1em;margin:0 0 10px}#end p{max-width:34em;white-space:pre-line;margin:10px 0;font:500 17px/2.1 var(--m)}#end small{color:var(--dim)}
+#end[data-e=D]{background:#dcd6d4;color:#24201f}
+</style>
+<section id="pause" class="full veil" hidden><div class="box">
+  <h2>操作と設定</h2>
+  <dl id="how"></dl>
+  <label>視点の速さ<input id="sSens" type="range" min="0.3" max="2.2" step="0.1" value="1"></label>
+  <label>音量<input id="sVol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  <label><input id="sRetro" type="checkbox">レトロ画質（切り替えるとタイトルに戻る）</label>
+  <label><input id="sFlash" type="checkbox">明滅を弱める</label>
+  <label><input id="sMark" type="checkbox">目的地の目印を出す</label>
+  <p style="font-size:13px;color:var(--dim);margin:10px 0 0">急に大きな音が鳴る場面があります。イヤホンだと足音の方向がわかります。</p>
+  <p id="perf" style="font-size:13px;color:var(--dim);margin:4px 0 0"></p>
+  <p style="font-size:13px;color:var(--dim);margin:4px 0 0">人体モデル: MakeHuman（CC0）</p>
+  <div class="row"><button id="bBack" class="main">戻る</button><button id="bRetry" hidden>この章をやり直す</button><button id="bTitle" hidden>タイトルへ</button></div>
+</div></section>
+<section id="note" class="full veil" hidden><div><div id="paper"></div><div class="row"><button id="bNote" class="main">メモを閉じる</button></div></div></section>
+<section id="end" class="full" hidden></section>
+
+<script>
+{ // 読み込みに失敗したとき、黙って固まらずに理由とやり直しを出す
+  const b = document.getElementById('bNew'), n = document.getElementById('note14'); let shown = 0;
+  const fail = (why) => { if (window.__ready || shown) return; shown = 1; if (/webgl/i.test(why)) why = 'このブラウザで3D表示（WebGL）が使えません。設定の「ハードウェア アクセラレーション」を入れるか、別のブラウザで開いてください。'; b.disabled = false; b.textContent = '読み込み直す'; b.onclick = () => location.reload(); n.textContent = 'ゲームを読み込めませんでした。' + why; };
+  addEventListener('error', (e) => { if (e.target === window || e.target.tagName === 'SCRIPT') fail(e.message ? '（' + e.message.slice(0, 120) + '）' : ''); }, true);
+  addEventListener('unhandledrejection', (e) => fail('（' + String(e.reason?.message || e.reason).slice(0, 120) + '）'));
+  window.__fail = (h, t) => { if (document.getElementById('lost')) return; const d = document.createElement('section'); d.id = 'lost'; d.className = 'full veil'; d.style.zIndex = 99; d.innerHTML = '<div class="box"><h2></h2><p></p><div class="row"><button class="main">読み込み直す</button></div></div>'; d.querySelector('h2').textContent = h; d.querySelector('p').textContent = t; d.querySelector('button').onclick = () => location.reload(); document.body.append(d); };
+  let last = '', still = 0; setInterval(() => { if (window.__ready || shown || document.hidden) return; still = b.textContent === last ? still + 1 : 0; last = b.textContent; if (still >= 75) fail('時間がかかりすぎています。'); }, 1000);
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="v18/boot.js"></script>
+</body>
+</html>
